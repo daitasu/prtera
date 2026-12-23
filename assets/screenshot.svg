@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 888 352" width="888" height="352" role="img" aria-label="Sample ptera screen: the Review requests list with nine pull requests">
+<rect width="888" height="352" rx="12" fill="#0d1117" stroke="#30363d"/>
+<circle cx="24" cy="20" r="6" fill="#ff5f57"/><circle cx="44" cy="20" r="6" fill="#febc2e"/><circle cx="64" cy="20" r="6" fill="#28c840"/>
+<text x="444" y="24" fill="#8b949e" font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,monospace" font-size="12" text-anchor="middle">ptera</text>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace" font-size="14" lengthAdjust="spacingAndGlyphs">
+<text x="24.0" y="58" fill="#39c5cf" font-weight="700" textLength="159.6">[Review requests 9]</text>
+<text x="200.4" y="58" fill="#8b949e" textLength="75.6">Created 4</text>
+<text x="292.8" y="58" fill="#8b949e" textLength="92.4">Mentioned 2</text>
+<text x="24.0" y="80" fill="#e6edf3" textLength="58.8">Author:</text>
+<text x="91.2" y="80" fill="#39c5cf" textLength="25.2">All</text>
+<text x="133.2" y="80" fill="#e6edf3" textLength="58.8">Status:</text>
+<text x="200.4" y="80" fill="#39c5cf" textLength="25.2">All</text>
+<text x="242.4" y="80" fill="#e6edf3" textLength="25.2">9/9</text>
+<text x="40.8" y="102" fill="#8b949e" textLength="50.4">Status</text>
+<text x="267.6" y="102" fill="#8b949e" textLength="16.8">PR</text>
+<text x="418.8" y="102" fill="#8b949e" textLength="50.4">Author</text>
+<text x="477.6" y="102" fill="#8b949e" textLength="58.8">Created</text>
+<text x="544.8" y="102" fill="#8b949e" textLength="58.8">Updated</text>
+<text x="612.0" y="102" fill="#8b949e" textLength="42.0">Title</text>
+<text x="40.8" y="124" fill="#d29922" textLength="134.4">Review requested</text>
+<text x="267.6" y="124" fill="#e6edf3" textLength="100.8">acme/web#482</text>
+<text x="418.8" y="124" fill="#e6edf3" textLength="42.0">alice</text>
+<text x="477.6" y="124" fill="#e6edf3" textLength="50.4">1d ago</text>
+<text x="544.8" y="124" fill="#e6edf3" textLength="235.2">25m ago feat: add CSV export</text>
+<text x="40.8" y="146" fill="#d29922" textLength="134.4">Review requested</text>
+<text x="267.6" y="146" fill="#e6edf3" textLength="109.2">acme/api#1290</text>
+<text x="418.8" y="146" fill="#e6edf3" textLength="25.2">bob</text>
+<text x="477.6" y="146" fill="#e6edf3" textLength="50.4">2d ago</text>
+<text x="544.8" y="146" fill="#e6edf3" textLength="50.4">3h ago</text>
+<text x="612.0" y="146" fill="#e6edf3" textLength="218.4">fix: retry webhooks on 5xx</text>
+<text x="24.0" y="168" fill="#39c5cf" textLength="8.4">❯</text>
+<text x="40.8" y="168" fill="#ff7b72" textLength="142.8">Changes requested</text>
+<text x="192.0" y="168" fill="#8b949e" textLength="67.2">Reviewed</text>
+<text x="267.6" y="168" fill="#e6edf3" textLength="100.8">acme/web#479</text>
+<text x="418.8" y="168" fill="#e6edf3" textLength="42.0">carol</text>
+<text x="477.6" y="168" fill="#e6edf3" textLength="50.4">4d ago</text>
+<text x="544.8" y="168" fill="#e6edf3" textLength="50.4">5h ago</text>
+<text x="612.0" y="168" fill="#e6edf3" font-weight="700" textLength="243.6">refactor: split settings page</text>
+<text x="40.8" y="190" fill="#e6edf3" textLength="33.6">Open</text>
+<text x="267.6" y="190" fill="#e6edf3" textLength="134.4">octo-labs/cli#77</text>
+<text x="418.8" y="190" fill="#e6edf3" textLength="33.6">dave</text>
+<text x="477.6" y="190" fill="#e6edf3" textLength="50.4">1d ago</text>
+<text x="544.8" y="190" fill="#e6edf3" textLength="50.4">8h ago</text>
+<text x="612.0" y="190" fill="#e6edf3" textLength="218.4">feat: add --json to status</text>
+<text x="40.8" y="212" fill="#3fb950" textLength="67.2">Approved</text>
+<text x="192.0" y="212" fill="#8b949e" textLength="67.2">Reviewed</text>
+<text x="267.6" y="212" fill="#e6edf3" textLength="109.2">acme/api#1284</text>
+<text x="418.8" y="212" fill="#e6edf3" textLength="42.0">alice</text>
+<text x="477.6" y="212" fill="#e6edf3" textLength="50.4">5d ago</text>
+<text x="544.8" y="212" fill="#e6edf3" textLength="285.6">22h ago perf: batch notify inserts</text>
+<text x="40.8" y="234" fill="#d29922" textLength="134.4">Review requested</text>
+<text x="267.6" y="234" fill="#e6edf3" textLength="117.6">acme/infra#311</text>
+<text x="418.8" y="234" fill="#e6edf3" textLength="33.6">erin</text>
+<text x="477.6" y="234" fill="#e6edf3" textLength="50.4">3d ago</text>
+<text x="544.8" y="234" fill="#e6edf3" textLength="50.4">1d ago</text>
+<text x="612.0" y="234" fill="#e6edf3" textLength="235.2">chore: bump Postgres to 17.2</text>
+<text x="40.8" y="256" fill="#8b949e" textLength="42.0">Draft</text>
+<text x="267.6" y="256" fill="#e6edf3" textLength="126.0">acme/mobile#208</text>
+<text x="418.8" y="256" fill="#e6edf3" textLength="42.0">frank</text>
+<text x="477.6" y="256" fill="#e6edf3" textLength="50.4">8d ago</text>
+<text x="544.8" y="256" fill="#e6edf3" textLength="50.4">2d ago</text>
+<text x="612.0" y="256" fill="#e6edf3" textLength="235.2">feat: offline timeline cache</text>
+<text x="40.8" y="278" fill="#3fb950" textLength="67.2">Approved</text>
+<text x="192.0" y="278" fill="#8b949e" textLength="67.2">Reviewed</text>
+<text x="267.6" y="278" fill="#e6edf3" textLength="193.2">octo-labs/docs#15 grace</text>
+<text x="477.6" y="278" fill="#e6edf3" textLength="117.6">14d ago 3d ago</text>
+<text x="612.0" y="278" fill="#e6edf3" textLength="235.2">docs: plugin lifecycle guide</text>
+<text x="40.8" y="300" fill="#ff7b72" textLength="142.8">Changes requested</text>
+<text x="192.0" y="300" fill="#8b949e" textLength="67.2">Reviewed</text>
+<text x="267.6" y="300" fill="#e6edf3" textLength="100.8">acme/web#455</text>
+<text x="418.8" y="300" fill="#e6edf3" textLength="25.2">bob</text>
+<text x="477.6" y="300" fill="#e6edf3" textLength="117.6">20d ago 7d ago</text>
+<text x="612.0" y="300" fill="#e6edf3" textLength="252.0">fix: keep scroll position aft…</text>
+<text x="24.0" y="322" fill="#8b949e" textLength="126.0">Tab switch list</text>
+<text x="166.8" y="322" fill="#8b949e" textLength="84.0">↑↓/jk move</text>
+<text x="267.6" y="322" fill="#8b949e" textLength="126.0">/ filter author</text>
+<text x="410.4" y="322" fill="#8b949e" textLength="67.2">s status</text>
+<text x="494.4" y="322" fill="#8b949e" textLength="176.4">Enter open in browser</text>
+<text x="687.6" y="322" fill="#8b949e" textLength="75.6">r refresh</text>
+<text x="780.0" y="322" fill="#8b949e" textLength="50.4">q quit</text>
+</g>
+</svg>

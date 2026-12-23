@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="ptera logo: a pteranodon with its wings spread above a terminal prompt">
+  <defs>
+    <linearGradient id="wing" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#56d4dd"/>
+      <stop offset="1" stop-color="#17727b"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="496" height="496" rx="112" fill="#0d1117" stroke="#30363d" stroke-width="4"/>
+  <g transform="translate(36 -6) scale(0.86)">
+    <!-- wing membrane -->
+    <path fill="url(#wing)" d="M240 272 L172 226 L118 204 L14 290 Q102 264 150 314 Q192 304 216 362 L256 318 L296 362 Q320 304 362 314 Q410 264 498 290 L394 204 L340 226 L272 272 Z"/>
+    <!-- arm bones -->
+    <path fill="#a5f0f6" d="M240 272 L172 226 L118 204 L14 290 L122 221 L170 243 L236 290 Z"/>
+    <path fill="#a5f0f6" d="M272 272 L340 226 L394 204 L498 290 L390 221 L342 243 L276 290 Z"/>
+    <!-- fingers -->
+    <path fill="#a5f0f6" d="M118 204 L102 180 L122 196 L126 174 L136 201 Z"/>
+    <path fill="#a5f0f6" d="M394 204 L410 180 L390 196 L386 174 L376 201 Z"/>
+    <!-- body and legs -->
+    <path fill="#39c5cf" d="M238 270 L274 270 L284 330 L270 372 L278 420 L256 388 L234 420 L242 372 L228 330 Z"/>
+    <!-- neck, crest and beak -->
+    <path fill="#a5f0f6" d="M242 272 L244 206 L200 152 L258 172 L380 146 L290 206 L268 214 L270 272 Z"/>
+    <path fill="#39c5cf" d="M284 188 L380 146 L290 206 L268 214 Z"/>
+  </g>
+  <!-- prompt and cursor -->
+  <path d="M206 404 L228 422 L206 440" fill="none" stroke="#39c5cf" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="250" y="404" width="56" height="36" rx="4" fill="#a5f0f6"/>
+</svg>
