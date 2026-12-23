@@ -86,7 +86,7 @@ export const parseInbox = ({ viewer, requested, reviewed, mentioned }: InboxResp
   };
 
   collect('requested', requested.nodes);
-  // 再依頼されたらまた自分の番なので、レビュー済みとしては数えない。
+  // reviewed-by は未送信の下書きにも一致する。依頼が残っていれば（下書き、再依頼）まだ自分の番として扱う。
   collect('reviewed', reviewed.nodes.filter((node) => !byUrl.has(node.url)));
   // mentions: 検索は bot や自分のコメントも拾うので、本文を見て人からのものだけ残す。
   collect('mentioned', mentioned.nodes.filter((node) => isMentionedByPerson(node, viewer.login)));
