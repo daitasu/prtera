@@ -84,7 +84,7 @@ test('自分の名前で始まる別のログイン名には反応しない', ()
   );
 });
 
-test('ドラフトはレビュー結果より優先し、結果が無ければ判定なしにする', () => {
+test('ドラフトはレビュー結果より優先し、結果が無ければ no_decision にする', () => {
   const { pullRequests } = parse({
     requested: search(
       node(1, { isDraft: true, reviewDecision: 'APPROVED' }),

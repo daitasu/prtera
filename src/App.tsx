@@ -5,39 +5,42 @@ import { filterPullRequests, initialListState, listReducer, type ListState } fro
 import { type PullRequest, REASON, STATUS } from './pull-request.ts';
 
 const KEY_HELP = {
-  list: '↑↓/jk 移動  / 作者検索  s 状態切替  Enter ブラウザで開く  q 終了',
-  search: '文字を入力して作者を絞り込み  Enter 確定  Esc 解除  Backspace 1 文字削除',
+  list: '↑↓/jk move  / filter author  s status  Enter open in browser  q quit',
+  search: 'Type to filter by author  Enter apply  Esc clear',
 } satisfies Record<ListState['mode'], string>;
 
 const refOf = (pr: PullRequest) => `${pr.repo}#${pr.number}`;
 
 const widest = (texts: string[]) => Math.max(0, ...texts.map((text) => text.length));
 
-// ラベルと区切りは全角だけなので、表示幅は文字数の 2 倍になる。
-const STATUS_WIDTH = 2 * widest(Object.values(STATUS).map(({ label }) => label));
-const reasonsWidth = (prs: PullRequest[]) =>
-  2 * widest(prs.map((pr) => pr.reasons.map((reason) => REASON[reason].label).join('・')));
+const STATUS_WIDTH = widest(Object.values(STATUS).map(({ label }) => label));
 
-type RowProps = { pr: PullRequest; selected: boolean; widths: { reasons: number; ref: number; author: number } };
+const notesOf = (pr: PullRequest) => pr.reasons.filter((reason) => reason !== 'requested').map((reason) => REASON[reason]);
+const notesWidth = (prs: PullRequest[]) =>
+  widest(prs.map((pr) => notesOf(pr).map(({ label }) => label).join(', ')));
+
+type RowProps = { pr: PullRequest; selected: boolean; widths: { notes: number; ref: number; author: number } };
 
 const Row = ({ pr, selected, widths }: RowProps) => (
   <Box columnGap={1} overflow="hidden">
     <Box flexShrink={0}>
       <Text color="cyan">{selected ? '❯' : ' '}</Text>
     </Box>
-    <Box width={widths.reasons} flexShrink={0}>
-      <Text>
-        {pr.reasons.map((reason, index) => (
-          <Text key={reason} color={REASON[reason].color}>
-            {index > 0 ? '・' : ''}
-            {REASON[reason].label}
-          </Text>
-        ))}
-      </Text>
-    </Box>
     <Box width={STATUS_WIDTH} flexShrink={0}>
       <Text color={STATUS[pr.status].color}>{STATUS[pr.status].label}</Text>
     </Box>
+    {widths.notes > 0 ? (
+      <Box width={widths.notes} flexShrink={0}>
+        <Text>
+          {notesOf(pr).map(({ label, color }, index) => (
+            <Text key={label} color={color}>
+              {index > 0 ? ', ' : ''}
+              {label}
+            </Text>
+          ))}
+        </Text>
+      </Box>
+    ) : null}
     <Box width={widths.ref} flexShrink={0}>
       <Text>{refOf(pr)}</Text>
     </Box>
@@ -65,7 +68,7 @@ export const App = ({ inbox, onOpen }: AppProps) => {
   const first = Math.max(0, Math.min(state.cursor - Math.floor(capacity / 2), shown.length - capacity));
 
   const widths = {
-    reasons: reasonsWidth(inbox.pullRequests),
+    notes: notesWidth(inbox.pullRequests),
     ref: widest(inbox.pullRequests.map(refOf)),
     author: widest(inbox.pullRequests.map((pr) => pr.author)),
   };
@@ -96,21 +99,21 @@ export const App = ({ inbox, onOpen }: AppProps) => {
   return (
     <Box flexDirection="column">
       <Text wrap="truncate">
-        作者: <Text color="cyan">{state.mode === 'search' ? `${state.author}█` : state.author || 'すべて'}</Text>
-        {'  '}状態: <Text color="cyan">{state.status === 'all' ? 'すべて' : STATUS[state.status].label}</Text>
+        Author: <Text color="cyan">{state.mode === 'search' ? `${state.author}█` : state.author || 'All'}</Text>
+        {'  '}Status: <Text color="cyan">{state.status === 'all' ? 'All' : STATUS[state.status].label}</Text>
         {'  '}
-        {shown.length}/{inbox.pullRequests.length} 件
+        {shown.length}/{inbox.pullRequests.length}
       </Text>
       {selected ? (
         shown
           .slice(first, first + capacity)
           .map((pr) => <Row key={pr.url} pr={pr} selected={pr === selected} widths={widths} />)
       ) : (
-        <Text color="yellow">該当する PR はありません</Text>
+        <Text color="yellow">No matching pull requests</Text>
       )}
       {inbox.truncated ? (
         <Text color="yellow" wrap="truncate">
-          検索の上限を超えたため、一部の PR は表示していません
+          Search limit reached. Some pull requests are not shown.
         </Text>
       ) : null}
       <Text dimColor wrap="truncate">

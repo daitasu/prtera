@@ -67,17 +67,18 @@ const start = async (inbox: Partial<Inbox> = {}, size: { columns?: number; rows?
   };
 };
 
-test('各行に理由、状態、番号、作者、タイトルを出す', async () => {
+test('各行に状態、番号、作者、タイトルと、依頼以外の理由を出す', async () => {
   const app = await start();
-  assert.match(app.frame(), /レビュー済み・メンション +承認済み +web#2 +jsq-bob +変更 2/);
-  assert.match(app.frame(), /4\/4 件/);
+  assert.match(app.frame(), /Approved +Reviewed, Mentioned +web#2 +jsq-bob +変更 2/);
+  assert.match(app.frame(), /❯ Review requested +web#1 +alice +変更 1/);
+  assert.match(app.frame(), /4\/4/);
 });
 
 test('作者を入力するたびに絞り込み、Enter で確定する', async () => {
   const app = await start();
   await app.press('/', 'A', 'l');
   assert.deepEqual(app.numbers(), [1, 3]);
-  assert.match(app.frame(), /作者: Al█.*2\/4 件/);
+  assert.match(app.frame(), /Author: Al█.*2\/4/);
   await app.press(KEYS.enter, 'j');
   assert.deepEqual(app.numbers(), [1, 3]);
   assert.equal(app.selected(), 3);
@@ -94,19 +95,19 @@ test('検索中の j、s、q は文字として扱う', async () => {
   const app = await start();
   await app.press('/', 'j', 's', 'q');
   assert.deepEqual(app.numbers(), [2]);
-  assert.match(app.frame(), /作者: jsq█ +状態: すべて/);
+  assert.match(app.frame(), /Author: jsq█ +Status: All/);
   assert.equal(app.exited(), false);
 });
 
 test('検索中は Backspace で 1 文字消し、Esc で絞り込みを解除する', async () => {
   const app = await start();
   await app.press('/', 'c', 'x');
-  assert.match(app.frame(), /該当する PR はありません/);
+  assert.match(app.frame(), /No matching pull requests/);
   await app.press(KEYS.backspace);
   assert.deepEqual(app.numbers(), [1, 3, 4]);
   await app.press(KEYS.esc);
   assert.deepEqual(app.numbers(), [1, 2, 3, 4]);
-  assert.match(app.frame(), /作者: すべて/);
+  assert.match(app.frame(), /Author: All/);
 });
 
 test('s で状態を順に切り替え、一周すると全件に戻る', async () => {
@@ -138,7 +139,7 @@ test('どちらの絞り込みを変えても、選択は先頭の行に戻る',
 test('該当なしのときは Enter で何も開かない', async () => {
   const app = await start({ pullRequests: [] });
   await app.press('j', KEYS.enter);
-  assert.match(app.frame(), /該当する PR はありません/);
+  assert.match(app.frame(), /No matching pull requests/);
   assert.deepEqual(app.opened, []);
 });
 
@@ -156,14 +157,14 @@ test('画面に収まる行だけを出し、選択行を追いかける', async
 
 test('長い日本語のタイトルは 1 行に切り詰める', async () => {
   const app = await start({ pullRequests: [pr(1, { title: '長い題名'.repeat(30) })] }, { columns: 60 });
-  assert.match(app.frame(), /❯ レビュー待ち .*長い題名.*…/);
+  assert.match(app.frame(), /❯ Review requested +web#1 .*長い題名.*…/);
   assert.equal(app.frame().trimEnd().split('\n').length, 3);
 });
 
 test('検索の上限を超えたときだけ、一部だと知らせる', async () => {
-  assert.doesNotMatch((await start()).frame(), /検索の上限/);
+  assert.doesNotMatch((await start()).frame(), /Search limit reached/);
   unmount();
-  assert.match((await start({ truncated: true })).frame(), /検索の上限/);
+  assert.match((await start({ truncated: true })).frame(), /Search limit reached/);
 });
 
 test('一覧では q、検索中でも Ctrl+C で終了する', async () => {

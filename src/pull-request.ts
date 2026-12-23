@@ -17,15 +17,15 @@ export type PullRequest = {
 type Appearance = { label: string; color: string };
 
 export const STATUS = {
-  review_required: { label: '要レビュー', color: 'yellow' },
-  changes_requested: { label: '変更要求', color: 'red' },
-  approved: { label: '承認済み', color: 'green' },
-  no_decision: { label: '判定なし', color: 'white' },
-  draft: { label: 'ドラフト', color: 'gray' },
+  review_required: { label: 'Review requested', color: 'yellow' },
+  changes_requested: { label: 'Changes requested', color: 'red' },
+  approved: { label: 'Approved', color: 'green' },
+  no_decision: { label: 'Open', color: 'white' },
+  draft: { label: 'Draft', color: 'gray' },
 } satisfies Record<PrStatus, Appearance>;
 
+// レビュー依頼は status の Review requested と重なるので、行には出さない。
 export const REASON = {
-  requested: { label: 'レビュー待ち', color: 'cyan' },
-  reviewed: { label: 'レビュー済み', color: 'gray' },
-  mentioned: { label: 'メンション', color: 'magenta' },
-} satisfies Record<Reason, Appearance>;
+  reviewed: { label: 'Reviewed', color: 'gray' },
+  mentioned: { label: 'Mentioned', color: 'magenta' },
+} satisfies Record<Exclude<Reason, 'requested'>, Appearance>;
