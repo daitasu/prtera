@@ -1,8 +1,11 @@
-import type { Inbox } from './github.ts';
+import type { Inbox, PrList } from './github.ts';
 import { PR_STATUSES, type PrStatus, type PullRequest } from './pull-request.ts';
+
+export const TABS = ['review', 'created', 'mentioned'] as const satisfies (keyof Inbox)[];
 
 export type ListState = {
   inbox: Inbox;
+  tab: (typeof TABS)[number];
   refresh: { kind: 'idle' } | { kind: 'running' } | { kind: 'failed'; message: string };
   mode: 'list' | 'search';
   author: string;
@@ -11,6 +14,7 @@ export type ListState = {
 };
 
 export type ListAction =
+  | { type: 'nextTab' }
   | { type: 'move'; by: 1 | -1 }
   | { type: 'startSearch' }
   | { type: 'typeAuthor'; text: string }
@@ -24,6 +28,7 @@ export type ListAction =
 
 export const initialListState = (inbox: Inbox): ListState => ({
   inbox,
+  tab: 'review',
   refresh: { kind: 'idle' },
   mode: 'list',
   author: '',
@@ -33,9 +38,13 @@ export const initialListState = (inbox: Inbox): ListState => ({
 
 const STATUS_CYCLE = ['all', ...PR_STATUSES] as const;
 
-export const shownPullRequests = ({ inbox, author, status }: ListState): PullRequest[] =>
-  inbox.pullRequests.filter(
-    (pr) => pr.author.toLowerCase().includes(author.toLowerCase()) && (status === 'all' || pr.status === status),
+export const currentList = ({ inbox, tab }: ListState): PrList => inbox[tab];
+
+export const shownPullRequests = (state: ListState): PullRequest[] =>
+  currentList(state).pullRequests.filter(
+    (pr) =>
+      pr.author.toLowerCase().includes(state.author.toLowerCase()) &&
+      (state.status === 'all' || pr.status === state.status),
   );
 
 const moveTo = (state: ListState, cursor: number): ListState => ({
@@ -45,6 +54,11 @@ const moveTo = (state: ListState, cursor: number): ListState => ({
 
 export const listReducer = (state: ListState, action: ListAction): ListState => {
   switch (action.type) {
+    case 'nextTab': {
+      const tab = TABS[TABS.indexOf(state.tab) + 1] ?? TABS[0];
+      // Created は作者が自分だけなので、絞り込みを持ち越すと 0 件になりやすい。
+      return { ...state, tab, author: '', status: 'all', cursor: 0 };
+    }
     case 'move':
       return moveTo(state, state.cursor + action.by);
     case 'startSearch':

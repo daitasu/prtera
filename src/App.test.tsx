@@ -4,10 +4,10 @@ import { afterEach, test } from 'node:test';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { render } from 'ink';
 import { App } from './App.tsx';
-import type { Inbox } from './github.ts';
+import type { Inbox, PrList } from './github.ts';
 import type { PullRequest } from './pull-request.ts';
 
-const KEYS = { enter: '\r', esc: '\x1b', backspace: '\x7f', up: '\x1b[A', down: '\x1b[B', ctrlC: '\x03' };
+const KEYS = { tab: '\t', enter: '\r', esc: '\x1b', backspace: '\x7f', up: '\x1b[A', down: '\x1b[B', ctrlC: '\x03' };
 
 const pr = (number: number, overrides: Partial<PullRequest> = {}): PullRequest => ({
   url: `https://example.test/acme/web/pull/${number}`,
@@ -16,23 +16,30 @@ const pr = (number: number, overrides: Partial<PullRequest> = {}): PullRequest =
   title: `変更 ${number}`,
   author: 'alice',
   status: 'review_required',
-  reasons: ['requested'],
+  reviewed: false,
   updatedAt: '2026-01-01T00:00:00Z',
   ...overrides,
 });
 
 const PULL_REQUESTS = [
   pr(1),
-  pr(2, { author: 'jsqr-bob', status: 'approved', reasons: ['reviewed', 'mentioned'] }),
+  pr(2, { author: 'jsqr-bob', status: 'approved', reviewed: true }),
   pr(3, { status: 'approved' }),
   pr(4, { author: 'carol', status: 'draft' }),
 ];
+
+const inboxOf = (review: Partial<PrList>, others: Partial<Inbox> = {}): Inbox => ({
+  review: { pullRequests: PULL_REQUESTS, truncated: false, ...review },
+  created: { pullRequests: [], truncated: false },
+  mentioned: { pullRequests: [], truncated: false },
+  ...others,
+});
 
 let unmount = () => {};
 afterEach(() => unmount());
 
 const start = async (
-  inbox: Partial<Inbox> = {},
+  inbox: Inbox | Partial<PrList> = {},
   size: { columns?: number; rows?: number } = {},
   onRefresh: () => Promise<Inbox> = () => assert.fail('更新は呼ばれないはず'),
 ) => {
@@ -46,7 +53,7 @@ const start = async (
   const opened: string[] = [];
   const app = render(
     <App
-      initialInbox={{ pullRequests: PULL_REQUESTS, truncated: false, ...inbox }}
+      initialInbox={'review' in inbox ? inbox : inboxOf(inbox)}
       onOpen={(url) => opened.push(url)}
       onRefresh={onRefresh}
     />,
@@ -76,9 +83,9 @@ const start = async (
   };
 };
 
-test('各行に状態、番号、作者、タイトルと、依頼以外の理由を出す', async () => {
+test('各行に状態、番号、作者、タイトルと、レビュー済みの印を出す', async () => {
   const app = await start();
-  assert.match(app.frame(), /Approved +Reviewed, Mentioned +web#2 +jsqr-bob +変更 2/);
+  assert.match(app.frame(), /Approved +Reviewed +web#2 +jsqr-bob +変更 2/);
   assert.match(app.frame(), /❯ Review requested +web#1 +alice +変更 1/);
   assert.match(app.frame(), /4\/4/);
 });
@@ -154,20 +161,20 @@ test('該当なしのときは Enter で何も開かない', async () => {
 
 test('画面に収まる行だけを出し、選択行を追いかける', async () => {
   const pullRequests = Array.from({ length: 10 }, (_, index) => pr(index + 1));
-  const app = await start({ pullRequests, truncated: true }, { rows: 7 });
+  const app = await start({ pullRequests, truncated: true }, { rows: 8 });
   assert.deepEqual(app.numbers(), [1, 2, 3, 4]);
   await app.press(KEYS.up);
   assert.equal(app.selected(), 1);
   await app.press(...Array.from({ length: 12 }, () => KEYS.down));
   assert.equal(app.selected(), 10);
   assert.deepEqual(app.numbers(), [7, 8, 9, 10]);
-  assert.equal(app.frame().trimEnd().split('\n').length, 7);
+  assert.equal(app.frame().trimEnd().split('\n').length, 8);
 });
 
 test('長い日本語のタイトルは 1 行に切り詰める', async () => {
   const app = await start({ pullRequests: [pr(1, { title: '長い題名'.repeat(30) })] }, { columns: 60 });
   assert.match(app.frame(), /❯ Review requested +web#1 .*長い題名.*…/);
-  assert.equal(app.frame().trimEnd().split('\n').length, 3);
+  assert.equal(app.frame().trimEnd().split('\n').length, 4);
 });
 
 test('検索の上限を超えたときだけ、一部だと知らせる', async () => {
@@ -197,7 +204,7 @@ test('r で取り直し、終わるまでは今の一覧を操作できる', asy
   assert.match(app.frame(), /Refreshing…/);
   assert.equal(app.selected(), 2);
 
-  requests[0]?.resolve({ pullRequests: [pr(4), pr(3), pr(2)], truncated: false });
+  requests[0]?.resolve(inboxOf({ pullRequests: [pr(4), pr(3), pr(2)] }));
   await app.settle();
   assert.doesNotMatch(app.frame(), /Refreshing…/);
   assert.deepEqual(app.numbers(), [4, 3, 2]);
@@ -205,10 +212,9 @@ test('r で取り直し、終わるまでは今の一覧を操作できる', asy
 });
 
 test('更新しても絞り込みは残り、選択中の PR が消えたら一覧の中に収める', async () => {
-  const app = await start({ pullRequests: [pr(1), pr(2), pr(3)] }, {}, async () => ({
-    pullRequests: [pr(9, { author: 'bob' }), pr(1)],
-    truncated: false,
-  }));
+  const app = await start({ pullRequests: [pr(1), pr(2), pr(3)] }, {}, async () =>
+    inboxOf({ pullRequests: [pr(9, { author: 'bob' }), pr(1)] }),
+  );
   await app.press('/', 'alice', KEYS.enter, 'j', 'j', 'r');
   assert.deepEqual(app.numbers(), [1]);
   assert.equal(app.selected(), 1);
@@ -217,7 +223,7 @@ test('更新しても絞り込みは残り、選択中の PR が消えたら一�
 test('更新に失敗したら理由を出して一覧を残し、もう一度更新できる', async () => {
   const results = [
     () => Promise.reject(Object.assign(new Error('Command failed'), { stderr: 'gh: Bad credentials (HTTP 401)\n' })),
-    () => Promise.resolve({ pullRequests: [pr(7)], truncated: false }),
+    () => Promise.resolve(inboxOf({ pullRequests: [pr(7)] })),
   ];
   const app = await start({ pullRequests: [pr(1)] }, {}, () => results.shift()?.() ?? assert.fail('3 回目は無い'));
   await app.press('r');
@@ -226,4 +232,28 @@ test('更新に失敗したら理由を出して一覧を残し、もう一度�
   await app.press('r');
   assert.doesNotMatch(app.frame(), /Refresh failed/);
   assert.deepEqual(app.numbers(), [7]);
+});
+
+test('Tab で一覧を切り替え、絞り込みは持ち越さない', async () => {
+  const app = await start(
+    inboxOf(
+      {},
+      {
+        created: { pullRequests: [pr(21, { author: 'me' }), pr(22, { author: 'me' })], truncated: false },
+        mentioned: { pullRequests: [pr(31)], truncated: true },
+      },
+    ),
+  );
+  assert.match(app.frame(), /\[Review requests 4\] +Created 2 +Mentioned 1/);
+  await app.press('/', 'carol', KEYS.enter, 's', KEYS.tab);
+  assert.match(app.frame(), /Review requests 4 +\[Created 2\] +Mentioned 1/);
+  assert.deepEqual(app.numbers(), [21, 22]);
+  assert.doesNotMatch(app.frame(), /Search limit reached/);
+  await app.press('j', KEYS.enter);
+  assert.deepEqual(app.opened, ['https://example.test/acme/web/pull/22']);
+  await app.press(KEYS.tab);
+  assert.deepEqual(app.numbers(), [31]);
+  assert.match(app.frame(), /Search limit reached/);
+  await app.press(KEYS.tab);
+  assert.deepEqual(app.numbers(), [1, 2, 3, 4]);
 });

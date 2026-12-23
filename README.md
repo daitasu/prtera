@@ -1,13 +1,12 @@
 # pr-inbox
 
-自分がレビュアーになっている PR と、人からメンションされた PR を、ターミナルに一覧で出す。
+自分に関わる open の PR を、org 横断でターミナルに一覧する。一覧は GitHub の Pull requests ページと同じ名前で 3 つに分かれる。
 
-対象は open の PR で、状態を GitHub の表記で出す（`Review requested` / `Changes requested` / `Approved` / `Open` / `Draft`）。`Open` は、必須レビューの設定が無いなどで GitHub がレビュー結果を返さない PR を指す。
+- `Review requests`: レビューを依頼された PR と、レビューを出した PR。後者には `Reviewed` の印が付く
+- `Created`: 自分が作成した PR
+- `Mentioned`: 自分以外が、PR の本文、コメント、レビューのどこかで自分をメンションした PR。bot のコメントは除き、bot が書いた本文は含む
 
-レビューを依頼されている PR には印を付けない。それ以外の理由で載っている PR には、次の印が付く。
-
-- `Reviewed`: レビューを出したが、PR はまだ open
-- `Mentioned`: 本文、コメント、レビューのどこかで、自分以外の人が自分をメンションした（bot によるものは除く）
+状態は GitHub の表記で出す（`Review requested` / `Changes requested` / `Approved` / `Open` / `Draft`）。`Open` は、必須レビューの設定が無いなどで GitHub がレビュー結果を返さない PR を指す。
 
 ## 使い方
 
@@ -28,6 +27,7 @@ pnpm --dir <path> start <org>
 
 | キー | 動作 |
 | --- | --- |
+| `Tab` | 一覧を切り替える（絞り込みは解除される） |
 | `↑` `↓` / `j` `k` | 移動 |
 | `/` | 作者で絞り込む（`Enter` で確定、`Esc` で解除） |
 | `s` | 状態を順に切り替える |

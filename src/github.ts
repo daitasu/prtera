@@ -1,13 +1,14 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import type { PrStatus, PullRequest, Reason } from './pull-request.ts';
+import type { PrStatus, PullRequest } from './pull-request.ts';
 
 // 最新 50 件より前のコメントにしかないメンションは拾えない。
 const QUERY = `
-query($requested: String!, $reviewed: String!, $mentioned: String!) {
+query($requested: String!, $reviewed: String!, $created: String!, $mentioned: String!) {
   viewer { login }
   requested: search(query: $requested, type: ISSUE, first: 100) { issueCount nodes { ...Summary } }
   reviewed: search(query: $reviewed, type: ISSUE, first: 100) { issueCount nodes { ...Summary } }
+  created: search(query: $created, type: ISSUE, first: 100) { issueCount nodes { ...Summary } }
   mentioned: search(query: $mentioned, type: ISSUE, first: 50) { issueCount nodes { ...Summary ...Conversation } }
 }
 fragment Summary on PullRequest {
@@ -43,10 +44,12 @@ export type InboxResponse = {
   viewer: { login: string };
   requested: SearchResult<SummaryNode>;
   reviewed: SearchResult<SummaryNode>;
+  created: SearchResult<SummaryNode>;
   mentioned: SearchResult<MentionedNode>;
 };
 
-export type Inbox = { pullRequests: PullRequest[]; truncated: boolean };
+export type PrList = { pullRequests: PullRequest[]; truncated: boolean };
+export type Inbox = { review: PrList; created: PrList; mentioned: PrList };
 
 const DECISION_STATUS = {
   REVIEW_REQUIRED: 'review_required',
@@ -54,7 +57,7 @@ const DECISION_STATUS = {
   APPROVED: 'approved',
 } satisfies Record<NonNullable<SummaryNode['reviewDecision']>, PrStatus>;
 
-const toPullRequest = (node: SummaryNode, reason: Reason): PullRequest => {
+const toPullRequest = (node: SummaryNode, reviewed: boolean): PullRequest => {
   const reviewStatus = node.reviewDecision ? DECISION_STATUS[node.reviewDecision] : 'no_decision';
   return {
     url: node.url,
@@ -63,37 +66,36 @@ const toPullRequest = (node: SummaryNode, reason: Reason): PullRequest => {
     title: node.title,
     author: node.author ? node.author.login : 'ghost',
     status: node.isDraft ? 'draft' : reviewStatus,
-    reasons: [reason],
+    reviewed,
     updatedAt: node.updatedAt,
   };
 };
 
-const isMentionedByPerson = (node: MentionedNode, viewer: string): boolean => {
+// 自分の PR に bot が付ける定型コメントは除く。本文は、リリース PR のように bot が書いて確認を頼むものがあるので残す。
+const isMentioned = (node: MentionedNode, viewer: string): boolean => {
   const mention = new RegExp(`@${viewer}(?![\\w-])`, 'i');
-  const remarks = [node, ...node.comments.nodes, ...node.reviews.nodes.flatMap((review) => [review, ...review.comments.nodes])];
-  return remarks.some(
-    ({ body, author }) => mention.test(body) && author?.login !== viewer && author?.__typename !== 'Bot',
-  );
+  const calls = ({ body, author }: Remark) => mention.test(body) && author?.login !== viewer;
+  const remarks = [...node.comments.nodes, ...node.reviews.nodes.flatMap((review) => [review, ...review.comments.nodes])];
+  return calls(node) || remarks.some((remark) => calls(remark) && remark.author?.__typename !== 'Bot');
 };
 
-export const parseInbox = ({ viewer, requested, reviewed, mentioned }: InboxResponse): Inbox => {
-  const byUrl = new Map<string, PullRequest>();
-  const collect = (reason: Reason, nodes: SummaryNode[]) => {
-    for (const node of nodes) {
-      const known = byUrl.get(node.url);
-      byUrl.set(node.url, known ? { ...known, reasons: [...known.reasons, reason] } : toPullRequest(node, reason));
-    }
-  };
-
-  collect('requested', requested.nodes);
+export const parseInbox = ({ viewer, requested, reviewed, created, mentioned }: InboxResponse): Inbox => {
   // reviewed-by は未送信の下書きにも一致する。依頼が残っていれば（下書き、再依頼）まだ自分の番として扱う。
-  collect('reviewed', reviewed.nodes.filter((node) => !byUrl.has(node.url)));
-  // mentions: 検索は bot や自分のコメントも拾うので、本文を見て人からのものだけ残す。
-  collect('mentioned', mentioned.nodes.filter((node) => isMentionedByPerson(node, viewer.login)));
+  const requestedUrls = new Set(requested.nodes.map((node) => node.url));
+  const done = reviewed.nodes.filter((node) => !requestedUrls.has(node.url));
+  const doneUrls = new Set(done.map((node) => node.url));
+
+  const toList = (nodes: SummaryNode[], searches: SearchResult<SummaryNode>[]): PrList => ({
+    pullRequests: nodes
+      .map((node) => toPullRequest(node, doneUrls.has(node.url)))
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+    truncated: searches.some((search) => search.issueCount > search.nodes.length),
+  });
 
   return {
-    pullRequests: [...byUrl.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
-    truncated: [requested, reviewed, mentioned].some(({ issueCount, nodes }) => issueCount > nodes.length),
+    review: toList([...requested.nodes, ...done], [requested, reviewed]),
+    created: toList(created.nodes, [created]),
+    mentioned: toList(mentioned.nodes.filter((node) => isMentioned(node, viewer.login)), [mentioned]),
   };
 };
 
@@ -113,6 +115,7 @@ export const fetchInbox = async (org?: string): Promise<Inbox> => {
       '-f', `requested=${scope} review-requested:@me`,
       // レビューを出すと review-requested から外れるので、reviewed-by で拾う。
       '-f', `reviewed=${scope} reviewed-by:@me -author:@me`,
+      '-f', `created=${scope} author:@me`,
       '-f', `mentioned=${scope} mentions:@me`,
     ],
     { maxBuffer: 64 * 1024 * 1024 },

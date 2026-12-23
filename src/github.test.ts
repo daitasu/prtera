@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type InboxResponse, type MentionedNode, parseInbox } from './github.ts';
+import { type InboxResponse, type MentionedNode, parseInbox, type PrList } from './github.ts';
 
 const person = (login: string) => ({ login, __typename: 'User' });
 const bot = { login: 'ci-helper', __typename: 'Bot' };
@@ -23,40 +23,42 @@ const node = (number: number, overrides: Partial<MentionedNode> = {}): Mentioned
 const search = <T>(...nodes: T[]) => ({ issueCount: nodes.length, nodes });
 
 const parse = (searches: Partial<InboxResponse>) =>
-  parseInbox({ viewer: { login: 'daitasu' }, requested: search(), reviewed: search(), mentioned: search(), ...searches });
+  parseInbox({ viewer: { login: 'daitasu' }, requested: search(), reviewed: search(), created: search(), mentioned: search(), ...searches });
 
 const mentionedNumbers = (...nodes: MentionedNode[]) =>
-  parse({ mentioned: search(...nodes) }).pullRequests.map((pr) => pr.number);
+  parse({ mentioned: search(...nodes) }).mentioned.pullRequests.map((pr) => pr.number);
 
 const comment = (body: string, author: MentionedNode['author']) => ({ comments: { nodes: [{ body, author }] } });
 
-test('複数の検索に出た PR は 1 件にまとめ、理由を並べる', () => {
-  const pr = node(1, comment('@daitasu 見てほしい', person('bob')));
-  const { pullRequests } = parse({ requested: search(pr), mentioned: search(pr) });
-  assert.deepEqual(
-    pullRequests.map(({ number, reasons }) => ({ number, reasons })),
-    [{ number: 1, reasons: ['requested', 'mentioned'] }],
-  );
+const numbers = ({ pullRequests }: PrList) => pullRequests.map((pr) => pr.number);
+
+test('依頼、作成、メンションを別の一覧に分け、両方に当てはまる PR は両方に出す', () => {
+  const both = node(1, comment('@daitasu 見てほしい', person('bob')));
+  const inbox = parse({ requested: search(both), created: search(node(2)), mentioned: search(both) });
+  assert.deepEqual([numbers(inbox.review), numbers(inbox.created), numbers(inbox.mentioned)], [[1], [2], [1]]);
 });
 
-test('レビュー済みでも再依頼が来ていればレビュー待ちだけにする', () => {
-  const { pullRequests } = parse({
+test('レビュー済みの印は、再依頼が来ていない PR にだけ付ける', () => {
+  const { review } = parse({
     requested: search(node(1)),
     reviewed: search(node(1), node(2, { updatedAt: '2025-01-01T00:00:00Z' })),
   });
-  assert.deepEqual(pullRequests.map((pr) => pr.reasons), [['requested'], ['reviewed']]);
+  assert.deepEqual(review.pullRequests.map(({ number, reviewed }) => [number, reviewed]), [[1, false], [2, true]]);
 });
 
-test('bot か自分しかメンションしていない PR は出さない', () => {
+test('bot のコメントか自分しかメンションしていない PR は出さない', () => {
   assert.deepEqual(
     mentionedNumbers(
       node(1, comment('@daitasu デプロイしました', bot)),
       node(2, comment('@daitasu 自分用メモ', person('daitasu'))),
       node(3, { author: person('daitasu'), body: '@daitasu が対応する' }),
-      node(4, { author: bot, body: 'cc @daitasu' }),
     ),
     [],
   );
+});
+
+test('bot が作った PR の本文でメンションされていれば出す', () => {
+  assert.deepEqual(mentionedNumbers(node(1, { author: bot, body: '- [ ] #12 @daitasu' })), [1]);
 });
 
 test('自分の PR でも人からのメンションがあれば残す', () => {
@@ -85,7 +87,7 @@ test('自分の名前で始まる別のログイン名には反応しない', ()
 });
 
 test('ドラフトはレビュー結果より優先し、結果が無ければ no_decision にする', () => {
-  const { pullRequests } = parse({
+  const { review } = parse({
     requested: search(
       node(1, { isDraft: true, reviewDecision: 'APPROVED' }),
       node(2, { reviewDecision: 'APPROVED' }),
@@ -93,22 +95,22 @@ test('ドラフトはレビュー結果より優先し、結果が無ければ n
       node(4, { reviewDecision: null }),
     ),
   });
-  assert.deepEqual(pullRequests.map((pr) => pr.status), ['draft', 'approved', 'changes_requested', 'no_decision']);
+  assert.deepEqual(review.pullRequests.map((pr) => pr.status), ['draft', 'approved', 'changes_requested', 'no_decision']);
 });
 
 test('削除済みアカウントの作者は ghost と表示する', () => {
-  assert.equal(parse({ requested: search(node(1, { author: null })) }).pullRequests[0]?.author, 'ghost');
+  assert.equal(parse({ requested: search(node(1, { author: null })) }).review.pullRequests[0]?.author, 'ghost');
 });
 
 test('更新が新しい順に並べる', () => {
-  const { pullRequests } = parse({
+  const { review } = parse({
     requested: search(node(1, { updatedAt: '2026-01-01T00:00:00Z' }), node(2, { updatedAt: '2026-01-03T00:00:00Z' })),
     reviewed: search(node(3, { updatedAt: '2026-01-02T00:00:00Z' })),
   });
-  assert.deepEqual(pullRequests.map((pr) => pr.number), [2, 3, 1]);
+  assert.deepEqual(numbers(review), [2, 3, 1]);
 });
 
 test('検索の上限を超えたら一部だけだと伝える', () => {
-  assert.equal(parse({ requested: search(node(1)) }).truncated, false);
-  assert.equal(parse({ mentioned: { issueCount: 51, nodes: [node(1)] } }).truncated, true);
+  const { review, created, mentioned } = parse({ mentioned: { issueCount: 51, nodes: [node(1)] } });
+  assert.deepEqual([review.truncated, created.truncated, mentioned.truncated], [false, false, true]);
 });

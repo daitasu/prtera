@@ -1,11 +1,17 @@
 import { Box, Text, useApp, useInput, useWindowSize } from 'ink';
 import { useReducer } from 'react';
 import { errorMessage, type Inbox } from './github.ts';
-import { initialListState, listReducer, type ListState, shownPullRequests } from './list.ts';
-import { type PullRequest, REASON, STATUS } from './pull-request.ts';
+import { currentList, initialListState, listReducer, type ListState, shownPullRequests, TABS } from './list.ts';
+import { type PullRequest, STATUS } from './pull-request.ts';
+
+const TAB_LABEL = {
+  review: 'Review requests',
+  created: 'Created',
+  mentioned: 'Mentioned',
+} satisfies Record<ListState['tab'], string>;
 
 const KEY_HELP = {
-  list: '↑↓/jk move  / filter author  s status  Enter open in browser  r refresh  q quit',
+  list: 'Tab switch list  ↑↓/jk move  / filter author  s status  Enter open in browser  r refresh  q quit',
   search: 'Type to filter by author  Enter apply  Esc clear',
 } satisfies Record<ListState['mode'], string>;
 
@@ -15,11 +21,9 @@ const widest = (texts: string[]) => Math.max(0, ...texts.map((text) => text.leng
 
 const STATUS_WIDTH = widest(Object.values(STATUS).map(({ label }) => label));
 
-const notesOf = (pr: PullRequest) => pr.reasons.filter((reason) => reason !== 'requested').map((reason) => REASON[reason]);
-const notesWidth = (prs: PullRequest[]) =>
-  widest(prs.map((pr) => notesOf(pr).map(({ label }) => label).join(', ')));
+const reviewedMark = (pr: PullRequest) => (pr.reviewed ? 'Reviewed' : '');
 
-type RowProps = { pr: PullRequest; selected: boolean; widths: { notes: number; ref: number; author: number } };
+type RowProps = { pr: PullRequest; selected: boolean; widths: { mark: number; ref: number; author: number } };
 
 const Row = ({ pr, selected, widths }: RowProps) => (
   <Box columnGap={1} overflow="hidden">
@@ -29,16 +33,9 @@ const Row = ({ pr, selected, widths }: RowProps) => (
     <Box width={STATUS_WIDTH} flexShrink={0}>
       <Text color={STATUS[pr.status].color}>{STATUS[pr.status].label}</Text>
     </Box>
-    {widths.notes > 0 ? (
-      <Box width={widths.notes} flexShrink={0}>
-        <Text>
-          {notesOf(pr).map(({ label, color }, index) => (
-            <Text key={label} color={color}>
-              {index > 0 ? ', ' : ''}
-              {label}
-            </Text>
-          ))}
-        </Text>
+    {widths.mark > 0 ? (
+      <Box width={widths.mark} flexShrink={0}>
+        <Text color="gray">{reviewedMark(pr)}</Text>
       </Box>
     ) : null}
     <Box width={widths.ref} flexShrink={0}>
@@ -61,17 +58,18 @@ export const App = ({ initialInbox, onOpen, onRefresh }: AppProps) => {
   const [state, dispatch] = useReducer(listReducer, initialInbox, initialListState);
 
   const { inbox, refresh } = state;
+  const { pullRequests, truncated } = currentList(state);
   const shown = shownPullRequests(state);
   const selected = shown[state.cursor];
 
-  const headerAndFooterRows = inbox.truncated ? 3 : 2;
+  const headerAndFooterRows = truncated ? 4 : 3;
   const capacity = Math.max(1, rows - headerAndFooterRows);
   const first = Math.max(0, Math.min(state.cursor - Math.floor(capacity / 2), shown.length - capacity));
 
   const widths = {
-    notes: notesWidth(inbox.pullRequests),
-    ref: widest(inbox.pullRequests.map(refOf)),
-    author: widest(inbox.pullRequests.map((pr) => pr.author)),
+    mark: widest(pullRequests.map(reviewedMark)),
+    ref: widest(pullRequests.map(refOf)),
+    author: widest(pullRequests.map((pr) => pr.author)),
   };
 
   const move = (by: 1 | -1) => dispatch({ type: 'move', by });
@@ -101,6 +99,7 @@ export const App = ({ initialInbox, onOpen, onRefresh }: AppProps) => {
     if (key.return) return selected ? onOpen(selected.url) : undefined;
     if (input === 'k') return move(-1);
     if (input === 'j') return move(1);
+    if (key.tab) return dispatch({ type: 'nextTab' });
     if (input === '/') return dispatch({ type: 'startSearch' });
     if (input === 's') return dispatch({ type: 'cycleStatus' });
     if (input === 'r') return startRefresh();
@@ -109,11 +108,21 @@ export const App = ({ initialInbox, onOpen, onRefresh }: AppProps) => {
 
   return (
     <Box flexDirection="column">
+      <Box columnGap={2} overflow="hidden">
+        {TABS.map((tab) => {
+          const label = `${TAB_LABEL[tab]} ${inbox[tab].pullRequests.length}`;
+          return (
+            <Box key={tab} flexShrink={0}>
+              {tab === state.tab ? <Text bold color="cyan">[{label}]</Text> : <Text dimColor>{label}</Text>}
+            </Box>
+          );
+        })}
+      </Box>
       <Text wrap="truncate">
         Author: <Text color="cyan">{state.mode === 'search' ? `${state.author}█` : state.author || 'All'}</Text>
         {'  '}Status: <Text color="cyan">{state.status === 'all' ? 'All' : STATUS[state.status].label}</Text>
         {'  '}
-        {shown.length}/{inbox.pullRequests.length}
+        {shown.length}/{pullRequests.length}
         {refresh.kind === 'running' ? <Text color="cyan">{'  '}Refreshing…</Text> : null}
         {refresh.kind === 'failed' ? <Text color="red">{'  '}Refresh failed: {refresh.message.split('\n')[0]}</Text> : null}
       </Text>
@@ -124,7 +133,7 @@ export const App = ({ initialInbox, onOpen, onRefresh }: AppProps) => {
       ) : (
         <Text color="yellow">No matching pull requests</Text>
       )}
-      {inbox.truncated ? (
+      {truncated ? (
         <Text color="yellow" wrap="truncate">
           Search limit reached. Some pull requests are not shown.
         </Text>
