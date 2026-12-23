@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { type InboxResponse, type MentionedNode, parseInbox, type PrList } from './github.ts';
+import { type InboxResponse, type MentionedNode, parseInbox, type PrList, searchScope } from './github.ts';
 
 const person = (login: string) => ({ login, __typename: 'User' });
 const bot = { login: 'ci-helper', __typename: 'Bot' };
@@ -14,7 +14,7 @@ const node = (number: number, overrides: Partial<MentionedNode> = {}): Mentioned
   createdAt: '2026-01-01T00:00:00Z',
   updatedAt: '2026-01-01T00:00:00Z',
   author: person('alice'),
-  repository: { name: 'web' },
+  repository: { nameWithOwner: 'acme/web' },
   body: '',
   comments: { nodes: [] },
   reviews: { nodes: [] },
@@ -114,4 +114,15 @@ test('更新が新しい順に並べる', () => {
 test('検索の上限を超えたら一部だけだと伝える', () => {
   const { review, created, mentioned } = parse({ mentioned: { issueCount: 51, nodes: [node(1)] } });
   assert.deepEqual([review.truncated, created.truncated, mentioned.truncated], [false, false, true]);
+});
+
+test('--org me は自分のアカウントに絞り、省略時は絞らない', () => {
+  assert.deepEqual(
+    [searchScope('me'), searchScope('acme'), searchScope()],
+    ['org:@me is:pr is:open archived:false', 'org:acme is:pr is:open archived:false', 'is:pr is:open archived:false'],
+  );
+});
+
+test('同名リポジトリを見分けられるよう owner 付きで出す', () => {
+  assert.equal(parse({ created: search(node(1)) }).created.pullRequests[0]?.repo, 'acme/web');
 });

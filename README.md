@@ -6,6 +6,8 @@
 - `Created`: 自分が作成した PR
 - `Mentioned`: 自分以外が、PR の本文、コメント、レビューのどこかで自分をメンションした PR。bot のコメントは除き、bot が書いた本文は含む
 
+`PR` の列は `owner/repo#番号` で出す。
+
 状態は GitHub の表記で出す（`Review requested` / `Changes requested` / `Approved` / `Open` / `Draft`）。`Open` は、必須レビューの設定が無いなどで GitHub がレビュー結果を返さない PR を指す。
 
 `Created` と `Updated` の列は、作成と最終更新からの経過時間を出す。更新には bot のコメントなども含まれる。並びは更新が新しい順。
@@ -16,7 +18,9 @@
 
 ```sh
 npm i -g --prefix ~/.local github:daitasu/ptera
-ptera --org <org>   # --org を省くと、すべての org を横断する
+ptera               # 個人のリポジトリも含め、すべての org を横断する
+ptera --org <org>   # その org に絞る
+ptera --org me      # 自分の個人リポジトリ（<自分>/xxx）に絞る
 ```
 
 `--prefix ~/.local` を付けると `~/.local/bin/ptera` に入る。付けないと asdf などで選択中の Node にだけ入り、Node の版が違うディレクトリでは起動できない。

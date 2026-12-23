@@ -7,7 +7,8 @@ import { errorMessage, fetchInbox } from './github.ts';
 
 const USAGE = `Usage: ptera [--org <name>]
 
-  --org <name>  Only show pull requests in this organization (default: all)
+  --org <name>  Only show pull requests in this organization or user account.
+                "me" means your own account (default: all)
   --help        Show this message`;
 
 const readOptions = () => {
