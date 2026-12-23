@@ -1,13 +1,20 @@
 import { execFile } from 'node:child_process';
 import { render } from 'ink';
 import { App } from './App.tsx';
-import { fetchInbox } from './github.ts';
+import { errorMessage, fetchInbox } from './github.ts';
+
+const load = () => fetchInbox(process.argv[2]);
 
 process.stderr.write('Loading pull requests from GitHub…\n');
 
-const inbox = await fetchInbox(process.argv[2]).catch((error: unknown) => {
-  console.error(error instanceof Error && 'stderr' in error && error.stderr ? error.stderr : error);
+const inbox = await load().catch((error: unknown) => {
+  console.error(errorMessage(error));
   process.exit(1);
 });
 
-render(<App inbox={inbox} onOpen={(url) => execFile('open', [url])} />, { alternateScreen: true });
+const app = render(<App initialInbox={inbox} onOpen={(url) => execFile('open', [url])} onRefresh={load} />, {
+  alternateScreen: true,
+});
+await app.waitUntilExit();
+// 更新中に終了したとき、gh の応答を待たずに抜ける。
+process.exit();

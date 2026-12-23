@@ -23,7 +23,7 @@ const pr = (number: number, overrides: Partial<PullRequest> = {}): PullRequest =
 
 const PULL_REQUESTS = [
   pr(1),
-  pr(2, { author: 'jsq-bob', status: 'approved', reasons: ['reviewed', 'mentioned'] }),
+  pr(2, { author: 'jsqr-bob', status: 'approved', reasons: ['reviewed', 'mentioned'] }),
   pr(3, { status: 'approved' }),
   pr(4, { author: 'carol', status: 'draft' }),
 ];
@@ -31,7 +31,11 @@ const PULL_REQUESTS = [
 let unmount = () => {};
 afterEach(() => unmount());
 
-const start = async (inbox: Partial<Inbox> = {}, size: { columns?: number; rows?: number } = {}) => {
+const start = async (
+  inbox: Partial<Inbox> = {},
+  size: { columns?: number; rows?: number } = {},
+  onRefresh: () => Promise<Inbox> = () => assert.fail('更新は呼ばれないはず'),
+) => {
   const noop = () => {};
   const stdin = Object.assign(new PassThrough(), { isTTY: true, setRawMode: noop, ref: noop, unref: noop });
   const stdout = Object.assign(new PassThrough(), { columns: 100, rows: 24, ...size });
@@ -41,7 +45,11 @@ const start = async (inbox: Partial<Inbox> = {}, size: { columns?: number; rows?
   });
   const opened: string[] = [];
   const app = render(
-    <App inbox={{ pullRequests: PULL_REQUESTS, truncated: false, ...inbox }} onOpen={(url) => opened.push(url)} />,
+    <App
+      initialInbox={{ pullRequests: PULL_REQUESTS, truncated: false, ...inbox }}
+      onOpen={(url) => opened.push(url)}
+      onRefresh={onRefresh}
+    />,
     { stdin, stdout, debug: true, patchConsole: false },
   );
   unmount = app.unmount;
@@ -54,6 +62,7 @@ const start = async (inbox: Partial<Inbox> = {}, size: { columns?: number; rows?
   await settle();
   return {
     opened,
+    settle,
     frame: () => frame,
     exited: () => exited,
     numbers: () => [...frame.matchAll(/web#(\d+)/g)].map((match) => Number(match[1])),
@@ -69,7 +78,7 @@ const start = async (inbox: Partial<Inbox> = {}, size: { columns?: number; rows?
 
 test('各行に状態、番号、作者、タイトルと、依頼以外の理由を出す', async () => {
   const app = await start();
-  assert.match(app.frame(), /Approved +Reviewed, Mentioned +web#2 +jsq-bob +変更 2/);
+  assert.match(app.frame(), /Approved +Reviewed, Mentioned +web#2 +jsqr-bob +変更 2/);
   assert.match(app.frame(), /❯ Review requested +web#1 +alice +変更 1/);
   assert.match(app.frame(), /4\/4/);
 });
@@ -91,11 +100,11 @@ test('改行つきで貼り付けた作者名でも絞り込める', async () =>
   assert.deepEqual(app.numbers(), [4]);
 });
 
-test('検索中の j、s、q は文字として扱う', async () => {
+test('検索中の j、s、q、r は文字として扱う', async () => {
   const app = await start();
-  await app.press('/', 'j', 's', 'q');
+  await app.press('/', 'j', 's', 'q', 'r');
   assert.deepEqual(app.numbers(), [2]);
-  assert.match(app.frame(), /Author: jsq█ +Status: All/);
+  assert.match(app.frame(), /Author: jsqr█ +Status: All/);
   assert.equal(app.exited(), false);
 });
 
@@ -174,4 +183,47 @@ test('一覧では q、検索中でも Ctrl+C で終了する', async () => {
   const byCtrlC = await start();
   await byCtrlC.press('/', KEYS.ctrlC);
   assert.equal(byCtrlC.exited(), true);
+});
+
+test('r で取り直し、終わるまでは今の一覧を操作できる', async () => {
+  const requests: PromiseWithResolvers<Inbox>[] = [];
+  const app = await start({ pullRequests: [pr(1), pr(2), pr(3)] }, {}, () => {
+    const request = Promise.withResolvers<Inbox>();
+    requests.push(request);
+    return request.promise;
+  });
+  await app.press('r', 'r', 'j');
+  assert.equal(requests.length, 1);
+  assert.match(app.frame(), /Refreshing…/);
+  assert.equal(app.selected(), 2);
+
+  requests[0]?.resolve({ pullRequests: [pr(4), pr(3), pr(2)], truncated: false });
+  await app.settle();
+  assert.doesNotMatch(app.frame(), /Refreshing…/);
+  assert.deepEqual(app.numbers(), [4, 3, 2]);
+  assert.equal(app.selected(), 2);
+});
+
+test('更新しても絞り込みは残り、選択中の PR が消えたら一覧の中に収める', async () => {
+  const app = await start({ pullRequests: [pr(1), pr(2), pr(3)] }, {}, async () => ({
+    pullRequests: [pr(9, { author: 'bob' }), pr(1)],
+    truncated: false,
+  }));
+  await app.press('/', 'alice', KEYS.enter, 'j', 'j', 'r');
+  assert.deepEqual(app.numbers(), [1]);
+  assert.equal(app.selected(), 1);
+});
+
+test('更新に失敗したら理由を出して一覧を残し、もう一度更新できる', async () => {
+  const results = [
+    () => Promise.reject(Object.assign(new Error('Command failed'), { stderr: 'gh: Bad credentials (HTTP 401)\n' })),
+    () => Promise.resolve({ pullRequests: [pr(7)], truncated: false }),
+  ];
+  const app = await start({ pullRequests: [pr(1)] }, {}, () => results.shift()?.() ?? assert.fail('3 回目は無い'));
+  await app.press('r');
+  assert.match(app.frame(), /Refresh failed: gh: Bad credentials \(HTTP 401\)/);
+  assert.deepEqual(app.numbers(), [1]);
+  await app.press('r');
+  assert.doesNotMatch(app.frame(), /Refresh failed/);
+  assert.deepEqual(app.numbers(), [7]);
 });

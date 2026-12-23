@@ -1,11 +1,11 @@
 import { Box, Text, useApp, useInput, useWindowSize } from 'ink';
 import { useReducer } from 'react';
-import type { Inbox } from './github.ts';
-import { filterPullRequests, initialListState, listReducer, type ListState } from './list.ts';
+import { errorMessage, type Inbox } from './github.ts';
+import { initialListState, listReducer, type ListState, shownPullRequests } from './list.ts';
 import { type PullRequest, REASON, STATUS } from './pull-request.ts';
 
 const KEY_HELP = {
-  list: '↑↓/jk move  / filter author  s status  Enter open in browser  q quit',
+  list: '↑↓/jk move  / filter author  s status  Enter open in browser  r refresh  q quit',
   search: 'Type to filter by author  Enter apply  Esc clear',
 } satisfies Record<ListState['mode'], string>;
 
@@ -53,14 +53,15 @@ const Row = ({ pr, selected, widths }: RowProps) => (
   </Box>
 );
 
-type AppProps = { inbox: Inbox; onOpen: (url: string) => void };
+type AppProps = { initialInbox: Inbox; onOpen: (url: string) => void; onRefresh: () => Promise<Inbox> };
 
-export const App = ({ inbox, onOpen }: AppProps) => {
+export const App = ({ initialInbox, onOpen, onRefresh }: AppProps) => {
   const { exit } = useApp();
   const { rows } = useWindowSize();
-  const [state, dispatch] = useReducer(listReducer, initialListState);
+  const [state, dispatch] = useReducer(listReducer, initialInbox, initialListState);
 
-  const shown = filterPullRequests(inbox.pullRequests, state);
+  const { inbox, refresh } = state;
+  const shown = shownPullRequests(state);
   const selected = shown[state.cursor];
 
   const headerAndFooterRows = inbox.truncated ? 3 : 2;
@@ -73,7 +74,16 @@ export const App = ({ inbox, onOpen }: AppProps) => {
     author: widest(inbox.pullRequests.map((pr) => pr.author)),
   };
 
-  const move = (by: 1 | -1) => dispatch({ type: 'move', by, count: shown.length });
+  const move = (by: 1 | -1) => dispatch({ type: 'move', by });
+
+  const startRefresh = () => {
+    if (refresh.kind === 'running') return;
+    dispatch({ type: 'startRefresh' });
+    onRefresh().then(
+      (latest) => dispatch({ type: 'finishRefresh', inbox: latest }),
+      (error: unknown) => dispatch({ type: 'failRefresh', message: errorMessage(error) }),
+    );
+  };
 
   useInput((input, key) => {
     if (key.ctrl || key.meta) return;
@@ -93,6 +103,7 @@ export const App = ({ inbox, onOpen }: AppProps) => {
     if (input === 'j') return move(1);
     if (input === '/') return dispatch({ type: 'startSearch' });
     if (input === 's') return dispatch({ type: 'cycleStatus' });
+    if (input === 'r') return startRefresh();
     if (input === 'q') return exit();
   });
 
@@ -103,6 +114,8 @@ export const App = ({ inbox, onOpen }: AppProps) => {
         {'  '}Status: <Text color="cyan">{state.status === 'all' ? 'All' : STATUS[state.status].label}</Text>
         {'  '}
         {shown.length}/{inbox.pullRequests.length}
+        {refresh.kind === 'running' ? <Text color="cyan">{'  '}Refreshing…</Text> : null}
+        {refresh.kind === 'failed' ? <Text color="red">{'  '}Refresh failed: {refresh.message.split('\n')[0]}</Text> : null}
       </Text>
       {selected ? (
         shown

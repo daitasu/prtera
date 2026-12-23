@@ -97,6 +97,12 @@ export const parseInbox = ({ viewer, requested, reviewed, mentioned }: InboxResp
   };
 };
 
+// gh の失敗理由は、例外の message ではなく stderr に入る。
+export const errorMessage = (error: unknown): string => {
+  if (!(error instanceof Error)) return String(error);
+  return 'stderr' in error && error.stderr ? String(error.stderr).trim() : error.message;
+};
+
 export const fetchInbox = async (org?: string): Promise<Inbox> => {
   const scope = `${org ? `org:${org} ` : ''}is:pr is:open archived:false`;
   const { stdout } = await promisify(execFile)(
