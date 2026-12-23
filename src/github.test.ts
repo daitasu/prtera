@@ -11,6 +11,7 @@ const node = (number: number, overrides: Partial<MentionedNode> = {}): Mentioned
   url: `https://example.test/acme/web/pull/${number}`,
   isDraft: false,
   reviewDecision: 'REVIEW_REQUIRED',
+  createdAt: '2026-01-01T00:00:00Z',
   updatedAt: '2026-01-01T00:00:00Z',
   author: person('alice'),
   repository: { name: 'web' },

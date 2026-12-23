@@ -3,6 +3,7 @@ import { useReducer } from 'react';
 import { errorMessage, type Inbox } from './github.ts';
 import { currentList, initialListState, listReducer, type ListState, shownPullRequests, TABS } from './list.ts';
 import { type PullRequest, STATUS } from './pull-request.ts';
+import { timeAgo } from './time-ago.ts';
 
 const TAB_LABEL = {
   review: 'Review requests',
@@ -15,37 +16,36 @@ const KEY_HELP = {
   search: 'Type to filter by author  Enter apply  Esc clear',
 } satisfies Record<ListState['mode'], string>;
 
-const refOf = (pr: PullRequest) => `${pr.repo}#${pr.number}`;
+type Column = { header: string; text: (pr: PullRequest, now: number) => string; color?: (pr: PullRequest) => string };
 
-const widest = (texts: string[]) => Math.max(0, ...texts.map((text) => text.length));
+const COLUMNS: Column[] = [
+  { header: 'Status', text: (pr) => STATUS[pr.status].label, color: (pr) => STATUS[pr.status].color },
+  { header: '', text: (pr) => (pr.reviewed ? 'Reviewed' : ''), color: () => 'gray' },
+  { header: 'PR', text: (pr) => `${pr.repo}#${pr.number}` },
+  { header: 'Author', text: (pr) => pr.author },
+  { header: 'Created', text: (pr, now) => timeAgo(pr.createdAt, now) },
+  { header: 'Updated', text: (pr, now) => timeAgo(pr.updatedAt, now) },
+];
 
-const STATUS_WIDTH = widest(Object.values(STATUS).map(({ label }) => label));
+type Cell = { text: string; width: number; color?: string | undefined };
+type LineProps = { cells: Cell[]; title: string; selected?: boolean; dimColor?: boolean };
 
-const reviewedMark = (pr: PullRequest) => (pr.reviewed ? 'Reviewed' : '');
-
-type RowProps = { pr: PullRequest; selected: boolean; widths: { mark: number; ref: number; author: number } };
-
-const Row = ({ pr, selected, widths }: RowProps) => (
+const Line = ({ cells, title, selected = false, dimColor = false }: LineProps) => (
   <Box columnGap={1} overflow="hidden">
     <Box flexShrink={0}>
       <Text color="cyan">{selected ? '❯' : ' '}</Text>
     </Box>
-    <Box width={STATUS_WIDTH} flexShrink={0}>
-      <Text color={STATUS[pr.status].color}>{STATUS[pr.status].label}</Text>
-    </Box>
-    {widths.mark > 0 ? (
-      <Box width={widths.mark} flexShrink={0}>
-        <Text color="gray">{reviewedMark(pr)}</Text>
-      </Box>
-    ) : null}
-    <Box width={widths.ref} flexShrink={0}>
-      <Text>{refOf(pr)}</Text>
-    </Box>
-    <Box width={widths.author} flexShrink={0}>
-      <Text>{pr.author}</Text>
-    </Box>
-    <Text wrap="truncate" bold={selected}>
-      {pr.title}
+    {cells.map(({ text, width, color }, index) =>
+      width > 0 ? (
+        <Box key={index} width={width} flexShrink={0}>
+          <Text dimColor={dimColor} {...(color ? { color } : {})}>
+            {text}
+          </Text>
+        </Box>
+      ) : null,
+    )}
+    <Text wrap="truncate" bold={selected} dimColor={dimColor}>
+      {title}
     </Text>
   </Box>
 );
@@ -62,15 +62,15 @@ export const App = ({ initialInbox, onOpen, onRefresh }: AppProps) => {
   const shown = shownPullRequests(state);
   const selected = shown[state.cursor];
 
-  const headerAndFooterRows = truncated ? 4 : 3;
+  const headerAndFooterRows = truncated ? 5 : 4;
   const capacity = Math.max(1, rows - headerAndFooterRows);
   const first = Math.max(0, Math.min(state.cursor - Math.floor(capacity / 2), shown.length - capacity));
 
-  const widths = {
-    mark: widest(pullRequests.map(reviewedMark)),
-    ref: widest(pullRequests.map(refOf)),
-    author: widest(pullRequests.map((pr) => pr.author)),
-  };
+  const now = Date.now();
+  const columns = COLUMNS.map((column) => ({
+    ...column,
+    width: Math.max(column.header.length, ...pullRequests.map((pr) => column.text(pr, now).length)),
+  }));
 
   const move = (by: 1 | -1) => dispatch({ type: 'move', by });
 
@@ -127,9 +127,17 @@ export const App = ({ initialInbox, onOpen, onRefresh }: AppProps) => {
         {refresh.kind === 'failed' ? <Text color="red">{'  '}Refresh failed: {refresh.message.split('\n')[0]}</Text> : null}
       </Text>
       {selected ? (
-        shown
-          .slice(first, first + capacity)
-          .map((pr) => <Row key={pr.url} pr={pr} selected={pr === selected} widths={widths} />)
+        <>
+          <Line cells={columns.map(({ header, width }) => ({ text: header, width }))} title="Title" dimColor />
+          {shown.slice(first, first + capacity).map((pr) => (
+            <Line
+              key={pr.url}
+              cells={columns.map(({ text, width, color }) => ({ text: text(pr, now), width, color: color?.(pr) }))}
+              title={pr.title}
+              selected={pr === selected}
+            />
+          ))}
+        </>
       ) : (
         <Text color="yellow">No matching pull requests</Text>
       )}

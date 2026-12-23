@@ -12,7 +12,7 @@ query($requested: String!, $reviewed: String!, $created: String!, $mentioned: St
   mentioned: search(query: $mentioned, type: ISSUE, first: 50) { issueCount nodes { ...Summary ...Conversation } }
 }
 fragment Summary on PullRequest {
-  number title url isDraft reviewDecision updatedAt author { login __typename } repository { name }
+  number title url isDraft reviewDecision createdAt updatedAt author { login __typename } repository { name }
 }
 fragment Conversation on PullRequest {
   body
@@ -32,6 +32,7 @@ export type SummaryNode = {
   url: string;
   isDraft: boolean;
   reviewDecision: 'REVIEW_REQUIRED' | 'CHANGES_REQUESTED' | 'APPROVED' | null;
+  createdAt: string;
   updatedAt: string;
   author: Remark['author'];
   repository: { name: string };
@@ -67,6 +68,7 @@ const toPullRequest = (node: SummaryNode, reviewed: boolean): PullRequest => {
     author: node.author ? node.author.login : 'ghost',
     status: node.isDraft ? 'draft' : reviewStatus,
     reviewed,
+    createdAt: node.createdAt,
     updatedAt: node.updatedAt,
   };
 };

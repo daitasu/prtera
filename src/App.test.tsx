@@ -9,6 +9,8 @@ import type { PullRequest } from './pull-request.ts';
 
 const KEYS = { tab: '\t', enter: '\r', esc: '\x1b', backspace: '\x7f', up: '\x1b[A', down: '\x1b[B', ctrlC: '\x03' };
 
+const hoursAgo = (hours: number) => new Date(Date.now() - hours * 3_600_000).toISOString();
+
 const pr = (number: number, overrides: Partial<PullRequest> = {}): PullRequest => ({
   url: `https://example.test/acme/web/pull/${number}`,
   repo: 'web',
@@ -17,7 +19,8 @@ const pr = (number: number, overrides: Partial<PullRequest> = {}): PullRequest =
   author: 'alice',
   status: 'review_required',
   reviewed: false,
-  updatedAt: '2026-01-01T00:00:00Z',
+  createdAt: hoursAgo(72),
+  updatedAt: hoursAgo(5),
   ...overrides,
 });
 
@@ -83,10 +86,11 @@ const start = async (
   };
 };
 
-test('各行に状態、番号、作者、タイトルと、レビュー済みの印を出す', async () => {
+test('各行に状態、番号、作者、作成と更新の時期、タイトルと、レビュー済みの印を出す', async () => {
   const app = await start();
-  assert.match(app.frame(), /Approved +Reviewed +web#2 +jsqr-bob +変更 2/);
-  assert.match(app.frame(), /❯ Review requested +web#1 +alice +変更 1/);
+  assert.match(app.frame(), /Approved +Reviewed +web#2 +jsqr-bob +3d ago +5h ago +変更 2/);
+  assert.match(app.frame(), /❯ Review requested +web#1 +alice +3d ago +5h ago +変更 1/);
+  assert.match(app.frame(), /Status +PR +Author +Created +Updated +Title/);
   assert.match(app.frame(), /4\/4/);
 });
 
@@ -161,20 +165,20 @@ test('該当なしのときは Enter で何も開かない', async () => {
 
 test('画面に収まる行だけを出し、選択行を追いかける', async () => {
   const pullRequests = Array.from({ length: 10 }, (_, index) => pr(index + 1));
-  const app = await start({ pullRequests, truncated: true }, { rows: 8 });
+  const app = await start({ pullRequests, truncated: true }, { rows: 9 });
   assert.deepEqual(app.numbers(), [1, 2, 3, 4]);
   await app.press(KEYS.up);
   assert.equal(app.selected(), 1);
   await app.press(...Array.from({ length: 12 }, () => KEYS.down));
   assert.equal(app.selected(), 10);
   assert.deepEqual(app.numbers(), [7, 8, 9, 10]);
-  assert.equal(app.frame().trimEnd().split('\n').length, 8);
+  assert.equal(app.frame().trimEnd().split('\n').length, 9);
 });
 
 test('長い日本語のタイトルは 1 行に切り詰める', async () => {
   const app = await start({ pullRequests: [pr(1, { title: '長い題名'.repeat(30) })] }, { columns: 60 });
   assert.match(app.frame(), /❯ Review requested +web#1 .*長い題名.*…/);
-  assert.equal(app.frame().trimEnd().split('\n').length, 4);
+  assert.equal(app.frame().trimEnd().split('\n').length, 5);
 });
 
 test('検索の上限を超えたときだけ、一部だと知らせる', async () => {

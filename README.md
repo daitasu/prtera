@@ -8,6 +8,8 @@
 
 状態は GitHub の表記で出す（`Review requested` / `Changes requested` / `Approved` / `Open` / `Draft`）。`Open` は、必須レビューの設定が無いなどで GitHub がレビュー結果を返さない PR を指す。
 
+`Created` と `Updated` の列は、作成と最終更新からの経過時間を出す。更新には bot のコメントなども含まれる。並びは更新が新しい順。
+
 ## 使い方
 
 認証済みの [gh](https://cli.github.com/)、Node.js、pnpm が必要。ブラウザで開く操作は macOS だけで動く。

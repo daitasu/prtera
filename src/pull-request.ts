@@ -9,6 +9,7 @@ export type PullRequest = {
   author: string;
   status: PrStatus;
   reviewed: boolean;
+  createdAt: string;
   updatedAt: string;
 };
 
