@@ -1,9 +1,31 @@
+#!/usr/bin/env node
 import { execFile } from 'node:child_process';
+import { parseArgs } from 'node:util';
 import { render } from 'ink';
 import { App } from './App.tsx';
 import { errorMessage, fetchInbox } from './github.ts';
 
-const load = () => fetchInbox(process.argv[2]);
+const USAGE = `Usage: ptera [--org <name>]
+
+  --org <name>  Only show pull requests in this organization (default: all)
+  --help        Show this message`;
+
+const readOptions = () => {
+  try {
+    return parseArgs({ options: { org: { type: 'string' }, help: { type: 'boolean' } } }).values;
+  } catch (error) {
+    console.error(`${errorMessage(error)}\n\n${USAGE}`);
+    process.exit(1);
+  }
+};
+
+const { org, help } = readOptions();
+if (help) {
+  console.log(USAGE);
+  process.exit();
+}
+
+const load = () => fetchInbox(org);
 
 process.stderr.write('Loading pull requests from GitHub…\n');
 

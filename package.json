@@ -1,21 +1,31 @@
 {
-  "name": "pr-inbox",
+  "name": "ptera",
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "bin": {
+    "ptera": "dist/main.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "tsx src/main.tsx",
+    "prepare": "tsc -p tsconfig.build.json",
     "typecheck": "tsc",
     "test": "tsx --test 'src/*.test.ts*'"
   },
   "dependencies": {
     "ink": "8.0.0",
-    "react": "19.3.1",
-    "tsx": "4.23.16"
+    "react": "19.3.1"
   },
   "devDependencies": {
     "@types/node": "24.19.5",
     "@types/react": "19.3.4",
+    "tsx": "4.23.16",
     "typescript": "7.1.2"
   }
 }

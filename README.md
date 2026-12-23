@@ -1,4 +1,4 @@
-# pr-inbox
+# ptera
 
 自分に関わる open の PR を、org 横断でターミナルに一覧する。一覧は GitHub の Pull requests ページと同じ名前で 3 つに分かれる。
 
@@ -12,18 +12,14 @@
 
 ## 使い方
 
-認証済みの [gh](https://cli.github.com/)、Node.js、pnpm が必要。ブラウザで開く操作は macOS だけで動く。
+認証済みの [gh](https://cli.github.com/) と Node.js 22 以上が必要。ブラウザで開く操作は macOS だけで動く。
 
 ```sh
-pnpm install
-pnpm start <org>   # org を省くと、すべての org を横断する
+npm i -g --prefix ~/.local github:daitasu/ptera
+ptera --org <org>   # --org を省くと、すべての org を横断する
 ```
 
-ほかのディレクトリから起動するときは、パスを渡す。
-
-```sh
-pnpm --dir <path> start <org>
-```
+`--prefix ~/.local` を付けると `~/.local/bin/ptera` に入る。付けないと asdf などで選択中の Node にだけ入り、Node の版が違うディレクトリでは起動できない。
 
 ## キー
 
@@ -46,6 +42,8 @@ pnpm --dir <path> start <org>
 ## 開発
 
 ```sh
+pnpm install
+pnpm start --org <org>
 pnpm typecheck
 pnpm test
 ```
