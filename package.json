@@ -1,7 +1,11 @@
 {
   "name": "ptera",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
+  "description": "Every open pull request that involves you, across all your orgs, in one terminal view.",
+  "keywords": ["github", "pull-request", "code-review", "cli", "tui", "ink"],
+  "repository": "github:daitasu/ptera",
+  "author": "daitasu",
+  "license": "MIT",
   "type": "module",
   "bin": {
     "ptera": "dist/main.js"

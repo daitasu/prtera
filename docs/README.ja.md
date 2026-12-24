@@ -41,11 +41,12 @@
 ブラウザで開く操作は macOS だけで動く。
 
 ```sh
-npm i -g --prefix ~/.local github:daitasu/ptera
+npx ptera         # インストールせずに実行する
+npm i -g ptera    # コマンドとしてインストールする
 ```
 
-`--prefix ~/.local` を付けると `~/.local/bin/ptera` に入る。
-付けないと asdf などで選択中の Node にだけ入り、Node のバージョンが違うディレクトリでは起動できない。
+asdf などで Node のバージョンを切り替えている場合、`npm i -g` は選択中の Node にだけ入り、バージョンが違うディレクトリでは起動できない。
+`--prefix ~/.local` を付けると `~/.local/bin/ptera` に入り、どのディレクトリでも起動できる。
 
 ## 使い方
 
@@ -81,3 +82,7 @@ pnpm start --org <org>
 pnpm typecheck
 pnpm test
 ```
+
+## ライセンス
+
+[MIT](../LICENSE)
