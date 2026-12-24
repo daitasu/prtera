@@ -12,7 +12,7 @@ query($requested: String!, $reviewed: String!, $created: String!, $mentioned: St
   mentioned: search(query: $mentioned, type: ISSUE, first: 50) { issueCount nodes { ...Summary ...Conversation } }
 }
 fragment Summary on PullRequest {
-  number title url isDraft reviewDecision createdAt updatedAt author { login __typename } repository { name }
+  number title url isDraft reviewDecision createdAt updatedAt author { login __typename } repository { nameWithOwner }
 }
 fragment Conversation on PullRequest {
   body
@@ -35,7 +35,7 @@ export type SummaryNode = {
   createdAt: string;
   updatedAt: string;
   author: Remark['author'];
-  repository: { name: string };
+  repository: { nameWithOwner: string };
 };
 
 export type MentionedNode = SummaryNode &
@@ -58,13 +58,16 @@ const DECISION_STATUS = {
   APPROVED: 'approved',
 } satisfies Record<NonNullable<SummaryNode['reviewDecision']>, PrStatus>;
 
+// 題名は誰でも自由に書ける。制御文字を残すと、端末に偽のリンク（OSC 8）などを出せてしまう。
+const CONTROL_CHARACTERS = /\p{Cc}/gu;
+
 const toPullRequest = (node: SummaryNode, reviewed: boolean): PullRequest => {
   const reviewStatus = node.reviewDecision ? DECISION_STATUS[node.reviewDecision] : 'no_decision';
   return {
     url: node.url,
-    repo: node.repository.name,
+    repo: node.repository.nameWithOwner,
     number: node.number,
-    title: node.title,
+    title: node.title.replace(CONTROL_CHARACTERS, ''),
     author: node.author ? node.author.login : 'ghost',
     status: node.isDraft ? 'draft' : reviewStatus,
     reviewed,
@@ -107,8 +110,12 @@ export const errorMessage = (error: unknown): string => {
   return 'stderr' in error && error.stderr ? String(error.stderr).trim() : error.message;
 };
 
+// org: は個人アカウントの名前でも絞れる。@me は gh でログイン中のアカウントを指す。
+export const searchScope = (org?: string): string =>
+  `${org ? `org:${org === 'me' ? '@me' : org} ` : ''}is:pr is:open archived:false`;
+
 export const fetchInbox = async (org?: string): Promise<Inbox> => {
-  const scope = `${org ? `org:${org} ` : ''}is:pr is:open archived:false`;
+  const scope = searchScope(org);
   const { stdout } = await promisify(execFile)(
     'gh',
     [

@@ -1,45 +1,77 @@
-# ptera
+<div align="center">
+  <img src="assets/logo.svg" alt="ptera logo" width="120">
+  <h1>ptera</h1>
+  <p><b>Every open pull request that involves you, across all your orgs, in one terminal view.</b></p>
+  <p>English | <a href="docs/README.ja.md">日本語</a></p>
+  <p>
+    <img src="https://img.shields.io/badge/TypeScript-7.1-3178C6?style=for-the-badge&logoColor=white&logo=typescript" alt="TypeScript">
+    <img src="https://img.shields.io/badge/React-19-20232A?style=for-the-badge&logoColor=61DAFB&logo=react" alt="React">
+    <img src="https://img.shields.io/badge/Ink-8-39C5CF?style=for-the-badge&logoColor=white&logo=gnometerminal" alt="Ink">
+    <img src="https://img.shields.io/badge/Node.js-%E2%89%A5%2022-5FA04E?style=for-the-badge&logoColor=white&logo=nodedotjs" alt="Node.js">
+    <img src="https://img.shields.io/badge/GitHub%20CLI-181717?style=for-the-badge&logoColor=white&logo=github" alt="GitHub CLI">
+    <img src="https://img.shields.io/badge/pnpm-F69220?style=for-the-badge&logoColor=white&logo=pnpm" alt="pnpm">
+  </p>
+  <img src="assets/screenshot.svg" alt="ptera showing the Review requests list" width="888">
+  <p><sub>Sample screen rendered with made-up data.</sub></p>
+</div>
 
-自分に関わる open の PR を、org 横断でターミナルに一覧する。一覧は GitHub の Pull requests ページと同じ名前で 3 つに分かれる。
+## Lists
 
-- `Review requests`: レビューを依頼された PR と、レビューを出した PR。後者には `Reviewed` の印が付く
-- `Created`: 自分が作成した PR
-- `Mentioned`: 自分以外が、PR の本文、コメント、レビューのどこかで自分をメンションした PR。bot のコメントは除き、bot が書いた本文は含む
+ptera splits your pull requests into three lists, named after the tabs on GitHub's Pull requests page.
 
-状態は GitHub の表記で出す（`Review requested` / `Changes requested` / `Approved` / `Open` / `Draft`）。`Open` は、必須レビューの設定が無いなどで GitHub がレビュー結果を返さない PR を指す。
+| List | Pull requests it shows |
+| --- | --- |
+| `Review requests` | PRs you were asked to review, and PRs you have reviewed. The latter are marked `Reviewed`. |
+| `Created` | PRs you opened. |
+| `Mentioned` | PRs where someone other than you mentioned you in the description, a comment, or a review. Bot comments are ignored, but descriptions written by bots count. |
 
-`Created` と `Updated` の列は、作成と最終更新からの経過時間を出す。更新には bot のコメントなども含まれる。並びは更新が新しい順。
+Each row has these columns.
 
-## 使い方
+| Column | Content |
+| --- | --- |
+| `Status` | GitHub's own wording: `Review requested` / `Changes requested` / `Approved` / `Open` / `Draft`. `Open` means GitHub returned no review decision, for example because the repository has no required reviews. |
+| `PR` | `owner/repo#number`. |
+| `Created`, `Updated` | Time elapsed since the PR was created and last updated. Updates include bot comments. |
 
-認証済みの [gh](https://cli.github.com/) と Node.js 22 以上が必要。ブラウザで開く操作は macOS だけで動く。
+Rows are sorted by most recently updated.
+
+## Install
+
+You need an authenticated [gh](https://cli.github.com/) and Node.js 22 or later. Opening a PR in the browser works on macOS only.
 
 ```sh
 npm i -g --prefix ~/.local github:daitasu/ptera
-ptera --org <org>   # --org を省くと、すべての org を横断する
 ```
 
-`--prefix ~/.local` を付けると `~/.local/bin/ptera` に入る。付けないと asdf などで選択中の Node にだけ入り、Node の版が違うディレクトリでは起動できない。
+`--prefix ~/.local` installs the command to `~/.local/bin/ptera`. Without it, the command is installed only into the Node version currently selected by a tool such as asdf, and it will not start in directories that use another Node version.
 
-## キー
+## Usage
 
-| キー | 動作 |
+```sh
+ptera               # all orgs and your personal repositories
+ptera --org <org>   # only that org
+ptera --org me      # only your personal repositories (<you>/xxx)
+```
+
+## Keys
+
+| Key | Action |
 | --- | --- |
-| `Tab` | 一覧を切り替える（絞り込みは解除される） |
-| `↑` `↓` / `j` `k` | 移動 |
-| `/` | 作者で絞り込む（`Enter` で確定、`Esc` で解除） |
-| `s` | 状態を順に切り替える |
-| `Enter` | 選択中の PR をブラウザで開く |
-| `r` | 最新の情報を取り直す |
-| `q` / `Ctrl+C` | 終了 |
+| `Tab` | Switch lists (filters are cleared) |
+| `↑` `↓` / `j` `k` | Move |
+| `/` | Filter by author (`Enter` to apply, `Esc` to clear) |
+| `s` | Cycle through statuses |
+| `Enter` | Open the selected PR in the browser |
+| `r` | Fetch the latest data |
+| `q` / `Ctrl+C` | Quit |
 
-## 制限
+## Limitations
 
-- 自動では更新しない。`r` で取り直す。
-- メンションは、最新 50 件のコメントと 30 件のレビューから探す。
-- org 名を間違えてもエラーにはならず、0 件と表示する。
+- ptera does not refresh on its own. Press `r` to fetch again.
+- Mentions are searched in the latest 50 comments and 30 reviews.
+- A misspelled org name is not an error. ptera shows 0 pull requests.
 
-## 開発
+## Development
 
 ```sh
 pnpm install

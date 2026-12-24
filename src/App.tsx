@@ -11,6 +11,12 @@ const TAB_LABEL = {
   mentioned: 'Mentioned',
 } satisfies Record<ListState['tab'], string>;
 
+const TAB_COLOR = {
+  review: 'cyan',
+  created: 'green',
+  mentioned: 'magenta',
+} satisfies Record<ListState['tab'], string>;
+
 const KEY_HELP = {
   list: 'Tab switch list  ↑↓/jk move  / filter author  s status  Enter open in browser  r refresh  q quit',
   search: 'Type to filter by author  Enter apply  Esc clear',
@@ -28,12 +34,12 @@ const COLUMNS: Column[] = [
 ];
 
 type Cell = { text: string; width: number; color?: string | undefined };
-type LineProps = { cells: Cell[]; title: string; selected?: boolean; dimColor?: boolean };
+type LineProps = { cells: Cell[]; title: string; accent?: string; selected?: boolean; dimColor?: boolean };
 
-const Line = ({ cells, title, selected = false, dimColor = false }: LineProps) => (
+const Line = ({ cells, title, accent = 'cyan', selected = false, dimColor = false }: LineProps) => (
   <Box columnGap={1} overflow="hidden">
     <Box flexShrink={0}>
-      <Text color="cyan">{selected ? '❯' : ' '}</Text>
+      <Text color={accent}>{selected ? '❯' : ' '}</Text>
     </Box>
     {cells.map(({ text, width, color }, index) =>
       width > 0 ? (
@@ -44,7 +50,7 @@ const Line = ({ cells, title, selected = false, dimColor = false }: LineProps) =
         </Box>
       ) : null,
     )}
-    <Text wrap="truncate" bold={selected} dimColor={dimColor}>
+    <Text wrap="truncate" bold={selected} dimColor={dimColor} {...(selected ? { color: accent } : {})}>
       {title}
     </Text>
   </Box>
@@ -113,7 +119,12 @@ export const App = ({ initialInbox, onOpen, onRefresh }: AppProps) => {
           const label = `${TAB_LABEL[tab]} ${inbox[tab].pullRequests.length}`;
           return (
             <Box key={tab} flexShrink={0}>
-              {tab === state.tab ? <Text bold color="cyan">[{label}]</Text> : <Text dimColor>{label}</Text>}
+              {/* 色の出ない端末でも選択中が分かるよう、括弧は残す。 */}
+              {tab === state.tab ? (
+                <Text bold color="black" backgroundColor={TAB_COLOR[tab]}>[{label}]</Text>
+              ) : (
+                <Text color={TAB_COLOR[tab]}>{label}</Text>
+              )}
             </Box>
           );
         })}
@@ -134,6 +145,7 @@ export const App = ({ initialInbox, onOpen, onRefresh }: AppProps) => {
               key={pr.url}
               cells={columns.map(({ text, width, color }) => ({ text: text(pr, now), width, color: color?.(pr) }))}
               title={pr.title}
+              accent={TAB_COLOR[state.tab]}
               selected={pr === selected}
             />
           ))}
