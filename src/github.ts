@@ -107,6 +107,9 @@ export const parseInbox = ({ viewer, requested, reviewed, created, mentioned }: 
 // gh の失敗理由は、例外の message ではなく stderr に入る。
 export const errorMessage = (error: unknown): string => {
   if (!(error instanceof Error)) return String(error);
+  if (error.message === 'spawn gh ENOENT') {
+    return 'GitHub CLI (gh) not found. Install it from https://cli.github.com/, then run: gh auth login';
+  }
   return 'stderr' in error && error.stderr ? String(error.stderr).trim() : error.message;
 };
 

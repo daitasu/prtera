@@ -40,7 +40,6 @@
 ## インストール
 
 認証済みの [gh](https://cli.github.com/) と Node.js 22 以上が必要。
-ブラウザで開く操作は macOS だけで動く。
 
 ```sh
 npx prtera         # インストールせずに実行する

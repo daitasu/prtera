@@ -45,6 +45,7 @@ const start = async (
   inbox: Inbox | Partial<PrList> = {},
   size: { columns?: number; rows?: number } = {},
   onRefresh: () => Promise<Inbox> = () => assert.fail('更新は呼ばれないはず'),
+  openBrowser: () => Promise<void> = async () => {},
 ) => {
   const noop = () => {};
   const stdin = Object.assign(new PassThrough(), { isTTY: true, setRawMode: noop, ref: noop, unref: noop });
@@ -57,7 +58,10 @@ const start = async (
   const app = render(
     <App
       initialInbox={'review' in inbox ? inbox : inboxOf(inbox)}
-      onOpen={(url) => opened.push(url)}
+      onOpen={(url) => {
+        opened.push(url);
+        return openBrowser();
+      }}
       onRefresh={onRefresh}
     />,
     { stdin, stdout, debug: true, patchConsole: false },
@@ -222,6 +226,19 @@ test('更新しても絞り込みは残り、選択中の PR が消えたら一�
   await app.press('/', 'alice', KEYS.enter, 'j', 'j', 'r');
   assert.deepEqual(app.numbers(), [1]);
   assert.equal(app.selected(), 1);
+});
+
+test('ブラウザを開けなかったら理由を出して一覧を残し、開けたら消す', async () => {
+  const results = [
+    () => Promise.reject(Object.assign(new Error('Command failed'), { stderr: 'exec: "xdg-open": not found\n' })),
+    () => Promise.resolve(),
+  ];
+  const app = await start({}, {}, undefined, () => results.shift()?.() ?? assert.fail('3 回目は無い'));
+  await app.press(KEYS.enter);
+  assert.match(app.frame(), /Open failed: exec: "xdg-open": not found/);
+  assert.deepEqual(app.numbers(), [1, 2, 3, 4]);
+  await app.press(KEYS.enter);
+  assert.doesNotMatch(app.frame(), /Open failed/);
 });
 
 test('更新に失敗したら理由を出して一覧を残し、もう一度更新できる', async () => {

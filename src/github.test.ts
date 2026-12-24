@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { test } from 'node:test';
-import { type InboxResponse, type MentionedNode, parseInbox, type PrList, searchScope } from './github.ts';
+import { promisify } from 'node:util';
+import { errorMessage, type InboxResponse, type MentionedNode, parseInbox, type PrList, searchScope } from './github.ts';
 
 const person = (login: string) => ({ login, __typename: 'User' });
 const bot = { login: 'ci-helper', __typename: 'Bot' };
@@ -133,4 +135,9 @@ test('題名の制御文字は落とし、端末に偽のリンクを出させ�
     parse({ mentioned: search(node(1, { title, body: '@daitasu' })) }).mentioned.pullRequests[0]?.title,
     'fix]8;;https://evil.test\\click]8;;\\ 2Jbug',
   );
+});
+
+test('gh が入っていなければ、入れ方を案内する', async () => {
+  const error = await promisify(execFile)('gh', { env: { PATH: '' } }).catch((reason: unknown) => reason);
+  assert.match(errorMessage(error), /Install it from https:\/\/cli\.github\.com\//);
 });

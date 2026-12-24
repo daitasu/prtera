@@ -39,7 +39,7 @@ Rows are sorted by most recently updated.
 
 ## Install
 
-You need an authenticated [gh](https://cli.github.com/) and Node.js 22 or later. Opening a PR in the browser works on macOS only.
+You need an authenticated [gh](https://cli.github.com/) and Node.js 22 or later.
 
 ```sh
 npx prtera         # run without installing
