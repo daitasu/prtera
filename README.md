@@ -40,10 +40,11 @@ Rows are sorted by most recently updated.
 You need an authenticated [gh](https://cli.github.com/) and Node.js 22 or later. Opening a PR in the browser works on macOS only.
 
 ```sh
-npm i -g --prefix ~/.local github:daitasu/ptera
+npx ptera         # run without installing
+npm i -g ptera    # or install the command
 ```
 
-`--prefix ~/.local` installs the command to `~/.local/bin/ptera`. Without it, the command is installed only into the Node version currently selected by a tool such as asdf, and it will not start in directories that use another Node version.
+If you switch Node versions with a tool such as asdf, `npm i -g` installs the command only into the currently selected version, and it will not start in directories that use another one. Add `--prefix ~/.local` to install it to `~/.local/bin/ptera` instead.
 
 ## Usage
 
@@ -79,3 +80,7 @@ pnpm start --org <org>
 pnpm typecheck
 pnpm test
 ```
+
+## License
+
+[MIT](LICENSE)
