@@ -5,7 +5,7 @@ import { render } from 'ink';
 import { App } from './App.tsx';
 import { errorMessage, fetchInbox } from './github.ts';
 
-const USAGE = `Usage: ptera [--org <name>]
+const USAGE = `Usage: prtera [--org <name>]
 
   --org <name>  Only show pull requests in this organization or user account.
                 "me" means your own account (default: all)

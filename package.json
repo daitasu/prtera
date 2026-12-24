@@ -1,5 +1,5 @@
 {
-  "name": "ptera",
+  "name": "prtera",
   "version": "0.1.0",
   "description": "Every open pull request that involves you, across all your orgs, in one terminal view.",
   "keywords": ["github", "pull-request", "code-review", "cli", "tui", "ink"],
@@ -8,7 +8,7 @@
   "license": "MIT",
   "type": "module",
   "bin": {
-    "ptera": "dist/main.js"
+    "prtera": "dist/main.js"
   },
   "files": [
     "dist"

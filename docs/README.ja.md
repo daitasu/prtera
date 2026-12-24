@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="../assets/logo.svg" alt="ptera のロゴ" width="120">
-  <h1>ptera</h1>
+  <img src="../assets/logo.svg" alt="prtera のロゴ" width="120">
+  <h1>prtera</h1>
   <p><b>自分に関わる open の PR を、org をまたいでターミナルに一覧する。</b></p>
   <p><a href="../README.md">English</a> | 日本語</p>
   <p>
@@ -11,9 +11,11 @@
     <img src="https://img.shields.io/badge/GitHub%20CLI-181717?style=for-the-badge&logoColor=white&logo=github" alt="GitHub CLI">
     <img src="https://img.shields.io/badge/pnpm-F69220?style=for-the-badge&logoColor=white&logo=pnpm" alt="pnpm">
   </p>
-  <img src="../assets/screenshot.svg" alt="Review requests の一覧を表示した ptera の画面" width="888">
+  <img src="../assets/screenshot.svg" alt="Review requests の一覧を表示した prtera の画面" width="888">
   <p><sub>画面は架空のデータで描いたサンプル。</sub></p>
 </div>
+
+名前は「PR」と、プテラノドンの「ptera」を組み合わせたもの。
 
 ## 一覧の種類
 
@@ -41,19 +43,19 @@
 ブラウザで開く操作は macOS だけで動く。
 
 ```sh
-npx ptera         # インストールせずに実行する
-npm i -g ptera    # コマンドとしてインストールする
+npx prtera         # インストールせずに実行する
+npm i -g prtera    # コマンドとしてインストールする
 ```
 
 asdf などで Node のバージョンを切り替えている場合、`npm i -g` は選択中の Node にだけ入り、バージョンが違うディレクトリでは起動できない。
-`--prefix ~/.local` を付けると `~/.local/bin/ptera` に入り、どのディレクトリでも起動できる。
+`--prefix ~/.local` を付けると `~/.local/bin/prtera` に入り、どのディレクトリでも起動できる。
 
 ## 使い方
 
 ```sh
-ptera               # 個人のリポジトリも含め、すべての org を横断する
-ptera --org <org>   # その org に絞る
-ptera --org me      # 自分の個人リポジトリ（<自分>/xxx）に絞る
+prtera               # 個人のリポジトリも含め、すべての org を横断する
+prtera --org <org>   # その org に絞る
+prtera --org me      # 自分の個人リポジトリ（<自分>/xxx）に絞る
 ```
 
 ## キー
