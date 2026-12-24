@@ -126,3 +126,11 @@ test('--org me は自分のアカウントに絞り、省略時は絞らない',
 test('同名リポジトリを見分けられるよう owner 付きで出す', () => {
   assert.equal(parse({ created: search(node(1)) }).created.pullRequests[0]?.repo, 'acme/web');
 });
+
+test('題名の制御文字は落とし、端末に偽のリンクを出させない', () => {
+  const title = 'fix\x1b]8;;https://evil.test\x1b\\click\x1b]8;;\x1b\\ \x9b2J\r\nbug';
+  assert.equal(
+    parse({ mentioned: search(node(1, { title, body: '@daitasu' })) }).mentioned.pullRequests[0]?.title,
+    'fix]8;;https://evil.test\\click]8;;\\ 2Jbug',
+  );
+});

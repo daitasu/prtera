@@ -58,13 +58,16 @@ const DECISION_STATUS = {
   APPROVED: 'approved',
 } satisfies Record<NonNullable<SummaryNode['reviewDecision']>, PrStatus>;
 
+// 題名は誰でも自由に書ける。制御文字を残すと、端末に偽のリンク（OSC 8）などを出せてしまう。
+const CONTROL_CHARACTERS = /\p{Cc}/gu;
+
 const toPullRequest = (node: SummaryNode, reviewed: boolean): PullRequest => {
   const reviewStatus = node.reviewDecision ? DECISION_STATUS[node.reviewDecision] : 'no_decision';
   return {
     url: node.url,
     repo: node.repository.nameWithOwner,
     number: node.number,
-    title: node.title,
+    title: node.title.replace(CONTROL_CHARACTERS, ''),
     author: node.author ? node.author.login : 'ghost',
     status: node.isDraft ? 'draft' : reviewStatus,
     reviewed,
