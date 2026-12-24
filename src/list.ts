@@ -7,6 +7,7 @@ export type ListState = {
   inbox: Inbox;
   tab: (typeof TABS)[number];
   refresh: { kind: 'idle' } | { kind: 'running' } | { kind: 'failed'; message: string };
+  openError: string;
   mode: 'list' | 'search';
   author: string;
   status: PrStatus | 'all';
@@ -24,12 +25,14 @@ export type ListAction =
   | { type: 'cycleStatus' }
   | { type: 'startRefresh' }
   | { type: 'finishRefresh'; inbox: Inbox }
-  | { type: 'failRefresh'; message: string };
+  | { type: 'failRefresh'; message: string }
+  | { type: 'finishOpen'; error: string };
 
 export const initialListState = (inbox: Inbox): ListState => ({
   inbox,
   tab: 'review',
   refresh: { kind: 'idle' },
+  openError: '',
   mode: 'list',
   author: '',
   status: 'all',
@@ -84,5 +87,7 @@ export const listReducer = (state: ListState, action: ListAction): ListState => 
     }
     case 'failRefresh':
       return { ...state, refresh: { kind: 'failed', message: action.message } };
+    case 'finishOpen':
+      return { ...state, openError: action.error };
   }
 };

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { execFile } from 'node:child_process';
-import { parseArgs } from 'node:util';
+import { parseArgs, promisify } from 'node:util';
 import { render } from 'ink';
 import { App } from './App.tsx';
 import { errorMessage, fetchInbox } from './github.ts';
@@ -28,6 +28,12 @@ if (help) {
 
 const load = () => fetchInbox(org);
 
+const openInBrowser = async (url: string): Promise<void> => {
+  // gh は OS ごとの開き方の違いを吸収するが、API を呼ぶぶん遅いので、macOS では open を使う。
+  const [command, args] = process.platform === 'darwin' ? ['open', [url]] : ['gh', ['pr', 'view', url, '--web']];
+  await promisify(execFile)(command, args);
+};
+
 process.stderr.write('Loading pull requests from GitHub…\n');
 
 const inbox = await load().catch((error: unknown) => {
@@ -35,7 +41,7 @@ const inbox = await load().catch((error: unknown) => {
   process.exit(1);
 });
 
-const app = render(<App initialInbox={inbox} onOpen={(url) => execFile('open', [url])} onRefresh={load} />, {
+const app = render(<App initialInbox={inbox} onOpen={openInBrowser} onRefresh={load} />, {
   alternateScreen: true,
 });
 await app.waitUntilExit();

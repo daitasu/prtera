@@ -56,14 +56,14 @@ const Line = ({ cells, title, accent = 'cyan', selected = false, dimColor = fals
   </Box>
 );
 
-type AppProps = { initialInbox: Inbox; onOpen: (url: string) => void; onRefresh: () => Promise<Inbox> };
+type AppProps = { initialInbox: Inbox; onOpen: (url: string) => Promise<void>; onRefresh: () => Promise<Inbox> };
 
 export const App = ({ initialInbox, onOpen, onRefresh }: AppProps) => {
   const { exit } = useApp();
   const { rows } = useWindowSize();
   const [state, dispatch] = useReducer(listReducer, initialInbox, initialListState);
 
-  const { inbox, refresh } = state;
+  const { inbox, refresh, openError } = state;
   const { pullRequests, truncated } = currentList(state);
   const shown = shownPullRequests(state);
   const selected = shown[state.cursor];
@@ -89,6 +89,13 @@ export const App = ({ initialInbox, onOpen, onRefresh }: AppProps) => {
     );
   };
 
+  const open = (url: string) => {
+    onOpen(url).then(
+      () => dispatch({ type: 'finishOpen', error: '' }),
+      (error: unknown) => dispatch({ type: 'finishOpen', error: errorMessage(error) }),
+    );
+  };
+
   useInput((input, key) => {
     if (key.ctrl || key.meta) return;
     if (key.upArrow) return move(-1);
@@ -102,7 +109,7 @@ export const App = ({ initialInbox, onOpen, onRefresh }: AppProps) => {
       return dispatch({ type: 'typeAuthor', text: input.trim() });
     }
 
-    if (key.return) return selected ? onOpen(selected.url) : undefined;
+    if (key.return) return selected ? open(selected.url) : undefined;
     if (input === 'k') return move(-1);
     if (input === 'j') return move(1);
     if (key.tab) return dispatch({ type: 'nextTab' });
@@ -136,6 +143,7 @@ export const App = ({ initialInbox, onOpen, onRefresh }: AppProps) => {
         {shown.length}/{pullRequests.length}
         {refresh.kind === 'running' ? <Text color="cyan">{'  '}Refreshing…</Text> : null}
         {refresh.kind === 'failed' ? <Text color="red">{'  '}Refresh failed: {refresh.message.split('\n')[0]}</Text> : null}
+        {openError ? <Text color="red">{'  '}Open failed: {openError.split('\n')[0]}</Text> : null}
       </Text>
       {selected ? (
         <>
