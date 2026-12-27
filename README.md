@@ -31,7 +31,7 @@ Each row has these columns.
 
 | Column | Content |
 | --- | --- |
-| `Status` | GitHub's own wording: `Review requested` / `Changes requested` / `Approved` / `Open` / `Draft`. `Open` means GitHub returned no review decision, for example because the repository has no required reviews. |
+| `Status` | GitHub's own wording: `Review requested` / `Changes requested` / `Approved` / `Open` / `Draft`. `Open` means either that GitHub returned no review decision (for example, because the repository has no required reviews) or that a review is required but no person or team is currently requested. Requests to bots do not count. |
 | `PR` | `owner/repo#number`. |
 | `Created`, `Updated` | Time elapsed since the PR was created and last updated. Updates include bot comments. |
 

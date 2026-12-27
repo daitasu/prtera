@@ -7,6 +7,10 @@ import { errorMessage, type InboxResponse, type MentionedNode, parseInbox, type 
 const person = (login: string) => ({ login, __typename: 'User' });
 const bot = { login: 'ci-helper', __typename: 'Bot' };
 
+const requests = (...types: string[]) => ({
+  reviewRequests: { nodes: types.map((__typename) => ({ requestedReviewer: { __typename } })) },
+});
+
 const node = (number: number, overrides: Partial<MentionedNode> = {}): MentionedNode => ({
   number,
   title: `PR ${number}`,
@@ -17,6 +21,7 @@ const node = (number: number, overrides: Partial<MentionedNode> = {}): Mentioned
   updatedAt: '2026-01-01T00:00:00Z',
   author: person('alice'),
   repository: { nameWithOwner: 'acme/web' },
+  ...requests('User'),
   body: '',
   comments: { nodes: [] },
   reviews: { nodes: [] },
@@ -99,6 +104,24 @@ test('ドラフトはレビュー結果より優先し、結果が無ければ n
     ),
   });
   assert.deepEqual(review.pullRequests.map((pr) => pr.status), ['draft', 'approved', 'changes_requested', 'no_decision']);
+});
+
+test('承認が必須でも、人やチームに依頼していなければ no_decision にする', () => {
+  const { created } = parse({
+    created: search(
+      node(1, requests()),
+      node(2, requests('Bot')),
+      node(3, requests('Bot', 'User')),
+      node(4, requests('Team')),
+      node(5, { ...requests(), reviewDecision: 'APPROVED' }),
+      node(6, { ...requests(), reviewDecision: 'CHANGES_REQUESTED' }),
+      node(7, { reviewRequests: { nodes: [{ requestedReviewer: null }] } }),
+    ),
+  });
+  assert.deepEqual(
+    created.pullRequests.map((pr) => pr.status),
+    ['no_decision', 'no_decision', 'review_required', 'review_required', 'approved', 'changes_requested', 'review_required'],
+  );
 });
 
 test('削除済みアカウントの作者は ghost と表示する', () => {

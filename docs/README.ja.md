@@ -31,7 +31,7 @@
 
 | 列 | 内容 |
 | --- | --- |
-| `Status` | GitHub の表記（`Review requested` / `Changes requested` / `Approved` / `Open` / `Draft`）。`Open` は、必須レビューの設定が無いなどで GitHub がレビュー結果を返さない PR を指す |
+| `Status` | GitHub の表記（`Review requested` / `Changes requested` / `Approved` / `Open` / `Draft`）。`Open` は、必須レビューの設定が無いなどで GitHub がレビュー結果を返さない PR と、レビューが必須でも人やチームへのレビュー依頼が残っていない PR を指す。bot への依頼は数えない |
 | `PR` | `owner/repo#番号` |
 | `Created`、`Updated` | 作成と最終更新からの経過時間。更新には bot のコメントなども含まれる |
 
