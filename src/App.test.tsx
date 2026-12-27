@@ -137,11 +137,11 @@ test('検索中は Backspace で 1 文字消し、Esc で絞り込みを解除�
 test('s で状態を順に切り替え、一周すると全件に戻る', async () => {
   const app = await start();
   const seen: number[][] = [];
-  for (let step = 0; step < 6; step += 1) {
+  for (let step = 0; step < 7; step += 1) {
     await app.press('s');
     seen.push(app.numbers());
   }
-  assert.deepEqual(seen, [[1], [], [2, 3], [], [4], [1, 2, 3, 4]]);
+  assert.deepEqual(seen, [[1], [], [2, 3], [], [], [4], [1, 2, 3, 4]]);
 });
 
 test('作者と状態を両方絞り、先頭に戻った選択行を Enter で開く', async () => {
