@@ -11,6 +11,10 @@ const requests = (...types: string[]) => ({
   reviewRequests: { nodes: types.map((__typename) => ({ requestedReviewer: { __typename } })) },
 });
 
+const reviews = (...types: string[]) => ({
+  latestReviews: { nodes: types.map((__typename) => ({ author: { __typename } })) },
+});
+
 const node = (number: number, overrides: Partial<MentionedNode> = {}): MentionedNode => ({
   number,
   title: `PR ${number}`,
@@ -22,6 +26,7 @@ const node = (number: number, overrides: Partial<MentionedNode> = {}): Mentioned
   author: person('alice'),
   repository: { nameWithOwner: 'acme/web' },
   ...requests('User'),
+  ...reviews(),
   body: '',
   comments: { nodes: [] },
   reviews: { nodes: [] },
@@ -106,7 +111,7 @@ test('ドラフトはレビュー結果より優先し、結果が無ければ n
   assert.deepEqual(review.pullRequests.map((pr) => pr.status), ['draft', 'approved', 'changes_requested', 'no_decision']);
 });
 
-test('承認が必須でも、人やチームに依頼していなければ no_decision にする', () => {
+test('承認が必須でも、人やチームに依頼していなければ review_required にしない', () => {
   const { created } = parse({
     created: search(
       node(1, requests()),
@@ -120,7 +125,24 @@ test('承認が必須でも、人やチームに依頼していなければ no_d
   });
   assert.deepEqual(
     created.pullRequests.map((pr) => pr.status),
-    ['no_decision', 'no_decision', 'review_required', 'review_required', 'approved', 'changes_requested', 'review_required'],
+    ['no_decision', 'bot_only', 'review_required', 'review_required', 'approved', 'changes_requested', 'review_required'],
+  );
+});
+
+test('レビュー結果が無く、依頼した相手とレビューを出した相手が bot だけなら bot_only にする', () => {
+  const { created } = parse({
+    created: search(
+      node(1, { ...requests(), ...reviews('Bot') }),
+      node(2, { ...requests(), ...reviews('Bot'), reviewDecision: null }),
+      node(3, { ...requests(), ...reviews('Bot', 'User') }),
+      node(4, { ...requests('User'), ...reviews('Bot') }),
+      node(5, { ...requests('User'), ...reviews('Bot'), reviewDecision: null }),
+      node(6, { ...requests(), ...reviews('Bot'), isDraft: true }),
+    ),
+  });
+  assert.deepEqual(
+    created.pullRequests.map((pr) => pr.status),
+    ['bot_only', 'bot_only', 'no_decision', 'review_required', 'no_decision', 'draft'],
   );
 });
 

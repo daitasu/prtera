@@ -14,6 +14,7 @@ query($requested: String!, $reviewed: String!, $created: String!, $mentioned: St
 fragment Summary on PullRequest {
   number title url isDraft reviewDecision createdAt updatedAt author { login __typename } repository { nameWithOwner }
   reviewRequests(first: 100) { nodes { requestedReviewer { __typename } } }
+  latestReviews(first: 100) { nodes { author { __typename } } }
 }
 fragment Conversation on PullRequest {
   body
@@ -27,6 +28,8 @@ type Nodes<T> = { nodes: T[] };
 type SearchResult<T> = Nodes<T> & { issueCount: number };
 type Remark = { body: string; author: { login: string; __typename: string } | null };
 
+type Reviewer = { __typename: string } | null;
+
 export type SummaryNode = {
   number: number;
   title: string;
@@ -37,7 +40,8 @@ export type SummaryNode = {
   updatedAt: string;
   author: Remark['author'];
   repository: { nameWithOwner: string };
-  reviewRequests: Nodes<{ requestedReviewer: { __typename: string } | null }>;
+  reviewRequests: Nodes<{ requestedReviewer: Reviewer }>;
+  latestReviews: Nodes<{ author: Reviewer }>;
 };
 
 export type MentionedNode = SummaryNode &
@@ -60,12 +64,18 @@ const DECISION_STATUS = {
   APPROVED: 'approved',
 } satisfies Record<NonNullable<SummaryNode['reviewDecision']>, PrStatus>;
 
+// 相手を取得できないとき（null）は、見落とさないよう人とみなす。
+const isBot = (reviewer: Reviewer): boolean => reviewer?.__typename === 'Bot';
+
 // 必須レビューのあるリポジトリでは、誰にも依頼していない PR も REVIEW_REQUIRED になる。
-// 相手を取得できない依頼（null）は、見落とさないよう人への依頼とみなす。
-const toReviewStatus = ({ reviewDecision, reviewRequests }: SummaryNode): PrStatus => {
-  const isPersonRequested = reviewRequests.nodes.some(({ requestedReviewer }) => requestedReviewer?.__typename !== 'Bot');
-  if (!reviewDecision || (reviewDecision === 'REVIEW_REQUIRED' && !isPersonRequested)) return 'no_decision';
-  return DECISION_STATUS[reviewDecision];
+const toReviewStatus = ({ reviewDecision, reviewRequests, latestReviews }: SummaryNode): PrStatus => {
+  const requested = reviewRequests.nodes.map(({ requestedReviewer }) => requestedReviewer);
+  if (reviewDecision && (reviewDecision !== 'REVIEW_REQUIRED' || !requested.every(isBot))) {
+    return DECISION_STATUS[reviewDecision];
+  }
+  // レビューを出すと依頼から外れるので、出した側も合わせて見る。PR の作者は latestReviews に入らない。
+  const reviewers = [...requested, ...latestReviews.nodes.map(({ author }) => author)];
+  return reviewers.length > 0 && reviewers.every(isBot) ? 'bot_only' : 'no_decision';
 };
 
 // 題名は誰でも自由に書ける。制御文字を残すと、端末に偽のリンク（OSC 8）などを出せてしまう。
@@ -91,7 +101,7 @@ const isMentioned = (node: MentionedNode, viewer: string): boolean => {
   const mention = new RegExp(`@${viewer}(?![\\w-])`, 'i');
   const calls = ({ body, author }: Remark) => mention.test(body) && author?.login !== viewer;
   const remarks = [...node.comments.nodes, ...node.reviews.nodes.flatMap((review) => [review, ...review.comments.nodes])];
-  return calls(node) || remarks.some((remark) => calls(remark) && remark.author?.__typename !== 'Bot');
+  return calls(node) || remarks.some((remark) => calls(remark) && !isBot(remark.author));
 };
 
 export const parseInbox = ({ viewer, requested, reviewed, created, mentioned }: InboxResponse): Inbox => {
