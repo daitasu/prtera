@@ -138,11 +138,13 @@ test('レビュー結果が無く、依頼した相手とレビューを出し�
       node(4, { ...requests('User'), ...reviews('Bot') }),
       node(5, { ...requests('User'), ...reviews('Bot'), reviewDecision: null }),
       node(6, { ...requests(), ...reviews('Bot'), isDraft: true }),
+      node(7, { ...requests('Bot'), ...reviews('User') }),
+      node(8, { ...requests(), latestReviews: { nodes: [{ author: null }, { author: { __typename: 'Bot' } }] } }),
     ),
   });
   assert.deepEqual(
     created.pullRequests.map((pr) => pr.status),
-    ['bot_only', 'bot_only', 'no_decision', 'review_required', 'no_decision', 'draft'],
+    ['bot_only', 'bot_only', 'no_decision', 'review_required', 'no_decision', 'draft', 'no_decision', 'no_decision'],
   );
 });
 
